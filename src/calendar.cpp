@@ -1,5 +1,6 @@
 #include "lunar/astro.hpp"
 #include "lunar/calendar.hpp"
+#include "lunar/format.hpp"
 
 namespace lunar {
 
@@ -48,13 +49,15 @@ CanChi month_canchi(int lunar_year, int lunar_month) {
     return CanChi{can_idx, chi_idx};
 }
 
-CanChi day_canchi(const SolarDate& solar_date) {
-    int jdn = jdn_from_date(solar_date); 
+CanChi day_canchi(const int jdn) {
     int can_idx = static_cast<int>(((jdn + 9) % 10 + 10) % 10);
     int chi_idx = static_cast<int>(((jdn + 1) % 12 + 12) % 12);
     return CanChi{can_idx, chi_idx};
 }
 
+int weekday_idx(int jdn) {
+    return static_cast<int>(((jdn + 1) % 7 + 7) % 7);
+}
 
 }
 
@@ -150,4 +153,26 @@ std::optional<SolarDate> to_solar(LunarDate d, double tz) {
     if (lunarDay < 1 || lunarDay > nextMonthStart - monthStart) return std::nullopt;
     return date_from_jdn(monthStart + lunarDay - 1);
 }
+
+void get_full_date_info(const SolarDate& solar_date, double tz) {
+    int jdn = jdn_from_date(solar_date);
+    LunarDate lunar_date = *to_lunar(solar_date, tz);
+    CanChi canchi_day = day_canchi(jdn);
+    CanChi canchi_month = month_canchi(lunar_date.month, lunar_date.year);
+    CanChi canchi_year = year_canchi(lunar_date.year);
+    print_fulldate(solar_date, lunar_date, jdn, {canchi_day, canchi_month, canchi_year});
+}
+
+void get_full_date_info(const LunarDate& lunar_date, double tz) {
+    auto s = to_solar(lunar_date, tz);
+    if (s.has_value()) {
+        SolarDate solar_date = *s;
+        int jdn = jdn_from_date(solar_date);
+        CanChi canchi_day = day_canchi(jdn);
+        CanChi canchi_month = month_canchi(lunar_date.month, lunar_date.year);
+        CanChi canchi_year = year_canchi(lunar_date.year);
+        print_fulldate(solar_date, lunar_date, jdn, {canchi_day, canchi_month, canchi_year});
+    }
+}
+
 }

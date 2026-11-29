@@ -78,11 +78,6 @@ constexpr std::array<const char*, 7> kWeekdayFull = {
     "Thứ năm", "Thứ sáu", "Thứ bảy"
 };
 
-std::string weekday_name(const SolarDate& solar_date) {
-    int jdn = jdn_from_date(solar_date);
-    int idx = static_cast<int>(((jdn + 1) % 7 + 7) % 7);
-    return std::string{kWeekdayFull[idx]};
-}
 
 }
 
@@ -133,16 +128,26 @@ std::optional<LunarDate> parse_lunar(std::string_view str) {
     return parse_date<LunarDate>(str);
 }
 
-void print_fulldate(const SolarDate& solar_date) {
-    std::cout << weekday_name(solar_date) << ", " << to_string(solar_date) << " " << zodiac_sign(solar_date) << std::endl;
+void print_fulldate(const SolarDate& solar_date, const LunarDate& lunar_date, int jdn, const std::vector<CanChi>& canchi_arr) {
+    std::cout << weekday_str(jdn) << ", " 
+        << to_string(solar_date) << " " << zodiac_sign(solar_date) << "\n"
+        << to_string(lunar_date)
+        << " ("  << print_canchi(canchi_arr)
+        << ")"
+        << std::endl;
 }
 
-void print_canchi(std::vector<CanChi>& canchi_arr) {
-    std::cout << "(";
-    for(auto c: canchi_arr) {
-        std::cout << to_string(c) << " ";
+std::string print_canchi(const std::vector<CanChi>& canchi_arr) {
+    std::string s = "";
+    for(auto c: canchi_arr) {  
+        s += to_string(c) + ", ";
     }
-    std::cout << ")" << std::endl;
+    return s;
+}
+
+std::string weekday_str(int jdn) {
+    int idx = static_cast<int>(((jdn + 1) % 7 + 7) % 7);
+    return kWeekdayFull[idx];
 }
 
 //void print_fulldate(const LunarDate& lunar_date) { 

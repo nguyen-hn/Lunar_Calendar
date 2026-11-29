@@ -21,9 +21,10 @@ std::string to_string(const CanChi& canchi);
 std::optional<SolarDate> parse_solar(std::string_view str);
 std::optional<LunarDate> parse_lunar(std::string_view str);
 
-void print_fulldate(const SolarDate& solar_date);
+void print_fulldate(const SolarDate& solar_date, const LunarDate& lunar_date, int jdn, const std::vector<CanChi>& canchi_arr);
 //void print_fulldate(const LunarDate& lunar_date);
-void print_canchi(std::vector<CanChi>& canchi_arr);
+std::string print_canchi(const std::vector<CanChi>& canchi_arr);
+std::string weekday_str(int idx);
 
 }
 
