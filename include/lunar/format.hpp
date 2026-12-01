@@ -15,7 +15,7 @@ std::string to_string(const SolarDate& solar_date);
 std::string to_string(const LunarDate& lunar_date);
 std::string to_string(const SolarTerm& solar_term);
 std::string to_string(const CanChi& canchi);
-std::string to_string(const DateInfo& date_info);
+std::string to_string(const DateInfo& date_info, bool color=false);
 
 std::optional<SolarDate> parse_solar(std::string_view str);
 std::optional<LunarDate> parse_lunar(std::string_view str);

@@ -78,6 +78,12 @@ constexpr std::array<const char*, 7> kWeekdayFull = {
     "Thứ năm", "Thứ sáu", "Thứ bảy"
 };
 
+constexpr const char* kBoldCyan   = "\033[1;36m";
+constexpr const char* kBoldYellow = "\033[1;33m";
+constexpr const char* kGreen      = "\033[0;32m";
+constexpr const char* kMagenta    = "\033[0;35m";
+constexpr const char* kNoColor    = "\033[0m";
+constexpr const char* kDim        = "\033[2m";
 
 }
 
@@ -128,13 +134,20 @@ std::optional<LunarDate> parse_lunar(std::string_view str) {
     return parse_date<LunarDate>(str);
 }
 
-std::string to_string(const DateInfo& date_info) {
-    std::string date_info_str = kWeekdayFull[date_info.weekday] + std::string(" ") + to_string(date_info.solar)
-        + "\n" + to_string(date_info.lunar) + " (" + to_string(date_info.day)
+std::string to_string(const DateInfo& date_info, bool color) {
+    std::string date_info_str = 
+        (color ? std::string(kGreen) : "")
+        + kWeekdayFull[date_info.weekday] + std::string(" ") + to_string(date_info.solar)
+        + " (" + zodiac_sign(date_info.solar) + ")"
+        + (color ? std::string(kNoColor) : "")
+        + "\n" 
+        +(color ? std::string(kMagenta) : "") 
+        + to_string(date_info.lunar) + " (" + to_string(date_info.day)
         + ", " + to_string(date_info.month) + (date_info.lunar.leap ? "(nhuận)" : std::string("") )
         + ", " + to_string(date_info.year)
         + 
-        + ") - " + to_string(date_info.term);
+        + ") - " + to_string(date_info.term)
+        + (color ? std::string(kNoColor) : "");
     return date_info_str;
 }
 

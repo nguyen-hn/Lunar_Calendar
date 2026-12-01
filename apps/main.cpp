@@ -61,9 +61,15 @@ int main(int argc, char* argv[]) {
         .scan<'g', double>()
         .default_value(7.0);
 
+    program.add_argument("--color")
+        .help("print output with color")
+        .default_value(false)
+        .implicit_value(true);
+
     try {
         program.parse_args(argc, argv);
         const double tz = program.get<double>("--tz");
+        const bool use_color = program.get<bool>("--color");
 
         if (program.is_used("--solar")) {
             const std::string solar_str = program.get<std::string>("--solar");
@@ -71,7 +77,7 @@ int main(int argc, char* argv[]) {
             if ( solar_date.has_value() ) {
                 auto date_info = lunar::date_info(*solar_date, tz);
                 if (date_info.has_value()) {
-                    std::cout << lunar::to_string(*date_info) << std::endl;
+                    std::cout << lunar::to_string(*date_info, use_color) << std::endl;
                 } else {
                     std::cerr << "Cannot convert to lunar date\n";
                     return 1;
@@ -86,7 +92,7 @@ int main(int argc, char* argv[]) {
             if (lunar_date.has_value()) {
                 auto date_info = lunar::date_info(*lunar_date, tz);
                 if (date_info.has_value()) {
-                    std::cout << lunar::to_string(*date_info) << std::endl;
+                    std::cout << lunar::to_string(*date_info, use_color) << std::endl;
                 } else {
                     std::cerr << "lunar date is no exists\n";
                     return 1;
@@ -107,7 +113,7 @@ int main(int argc, char* argv[]) {
             std::cout << "Hôm nay: ";
             auto date_info = lunar::date_info(current_day, tz);
             if (date_info.has_value()) {
-                std::cout << lunar::to_string(*date_info) << std::endl;
+                std::cout << lunar::to_string(*date_info, use_color) << std::endl;
             } else {
                 std::cerr << "Cannot convert to lunar date\n";
                 return 1;
