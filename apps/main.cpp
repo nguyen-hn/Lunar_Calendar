@@ -69,10 +69,9 @@ int main(int argc, char* argv[]) {
             const std::string solar_str = program.get<std::string>("--solar");
             auto solar_date = lunar::parse_solar(solar_str);
             if ( solar_date.has_value() ) {
-                auto lunar_date = lunar::to_lunar(*solar_date, tz);
-                if (lunar_date.has_value()) {
-                    lunar::get_full_date_info(*solar_date, tz);
-                    //std::cout << (*lunar_date) << std::endl;
+                auto date_info = lunar::date_info(*solar_date, tz);
+                if (date_info.has_value()) {
+                    std::cout << lunar::to_string(*date_info) << std::endl;
                 } else {
                     std::cerr << "Cannot convert to lunar date\n";
                     return 1;
@@ -83,18 +82,15 @@ int main(int argc, char* argv[]) {
             }
         } else if (program.is_used("--lunar")) {
             const std::string lunar_str = program.get<std::string>("--lunar");
-            auto d = lunar::parse_lunar(lunar_str);
-            if (d.has_value()) {
-                lunar::LunarDate lunar_date = *d;
-                lunar::get_full_date_info(lunar_date, tz);
-                //auto solar_date = lunar::to_solar(lunar_date, tz);
-                //if (solar_date.has_value()) {
-                //    //print_fulldate(*solar_date);
-                //    std::cout << (lunar_date) << std::endl;
-                //} else {
-                //    std::cerr << "cannot convert to solar date\n";
-                //    return 1;
-                //}
+            auto lunar_date = lunar::parse_lunar(lunar_str);
+            if (lunar_date.has_value()) {
+                auto date_info = lunar::date_info(*lunar_date, tz);
+                if (date_info.has_value()) {
+                    std::cout << lunar::to_string(*date_info) << std::endl;
+                } else {
+                    std::cerr << "lunar date is no exists\n";
+                    return 1;
+                }
             } else {
                 std::cerr << "wrong format date\n";
                 return 1;
@@ -108,16 +104,14 @@ int main(int argc, char* argv[]) {
                 std::cout << d << std::endl;
             }
         } else {
-            std::cout << "Today is ";
-            //print_fulldate(current_day);
-            lunar::get_full_date_info(current_day, tz);
-            //auto l = lunar::to_lunar(current_day, tz);
-            //if (l.has_value()) {
-            //    std::cout << (*l) << std::endl;
-            //} else {
-            //    std::cerr << "Something is wrong...\n";
-            //    return 1;
-            //}
+            std::cout << "Hôm nay: ";
+            auto date_info = lunar::date_info(current_day, tz);
+            if (date_info.has_value()) {
+                std::cout << lunar::to_string(*date_info) << std::endl;
+            } else {
+                std::cerr << "Cannot convert to lunar date\n";
+                return 1;
+            }
         }
 
     } catch (const std::exception& err) {

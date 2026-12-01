@@ -25,4 +25,13 @@ std::array<SolarTerm, 24> solar_term(int year, double tz) {
     return terms;
 }
 
+SolarTerm term_of(SolarDate d, double tz) {
+    int jdn = jdn_from_date(d);
+    double lon = apparent_sun_longitude_deg(jdn + 0.5 - tz/24);
+    int k = std::floor(static_cast<int>(lon) / 15);
+    double jd_exact = term_instant(k*15.0, jdn);
+    SolarDate solar_term_date = date_from_jdn(static_cast<int>(std::floor(jd_exact + tz/24 + 0.5)));
+    return SolarTerm{k, kTermNames[(k + 5) % 24], solar_term_date};
+}
+
 } // namespace lunar

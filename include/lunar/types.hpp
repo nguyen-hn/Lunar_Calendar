@@ -24,8 +24,22 @@ struct LunarDate {
     }
 };
 
+struct SolarTerm {
+    int index;
+    std::string_view name;
+    SolarDate date;
+};
+
 struct CanChi {
     int can_idx, chi_idx;
+};
+
+struct DateInfo {
+    SolarDate solar;
+    LunarDate lunar;
+    int weekday;
+    CanChi day, month, year;
+    SolarTerm term;
 };
 
 }
