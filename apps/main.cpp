@@ -143,7 +143,8 @@ int main(int argc, char* argv[]) {
             std::vector<lunar::Festival> extra_festivals = lunar::parse_festivals(content);
             festivals.insert(festivals.end(), extra_festivals.begin(), extra_festivals.end());
             for(auto o: lunar::all_festivals(festivals, year, tz)) {
-                std::cout << o.festival->name << " " << lunar::to_string(o.date) << std::endl;
+                //std::cout << o.festival->name << " " << lunar::to_string(o.date) << std::endl;
+                std::cout << lunar::to_string(o, use_color) << std::endl;
             }
         } else if (program.is_used("--solarterm")) {
             const int year = program.get<int>("--solarterm");

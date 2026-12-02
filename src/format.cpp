@@ -180,4 +180,13 @@ std::string to_string(const DateInfo& date_info, bool color) {
     return date_info_str;
 }
 
+std::string to_string(const Occurrence& occur, bool color) {
+    std::string occur_str = (color ? std::string(Blue): "")
+        + occur.festival->name
+        + (color ? std::string(Reset): "")
+        + "\t" + (color ? (occur.festival->official ? std::string(Red) : std::string(Green) ) : "")
+        + to_string(occur.date) + (color ? std::string(Reset): "");
+    return occur_str;
+}
+
 }

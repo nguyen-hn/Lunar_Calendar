@@ -90,6 +90,7 @@ std::vector<Festival> parse_festivals(std::string_view str) {
         if ( (f.month = parse_int_strict(month_sv, "month")) == -1) {
             continue;
         }
+        f.official = (trim(cols[4]) == "y" ? true: false);
         //std::from_chars(day_sv.data(), day_sv.data() + day_sv.size(), f.day);
         //std::from_chars(month_sv.data(), month_sv.data() + month_sv.size(), f.month);
         for(std::string_view alias: split(cols[5], '|')) {
@@ -140,6 +141,10 @@ std::vector<Occurrence> all_festivals(const std::vector<Festival>& festivals, in
     std::sort(occurrences.begin(), occurrences.end(), [](const auto& a, const auto& b){
         return jdn_from_date(a.date) < jdn_from_date(b.date);
     });
+    auto last = std::unique(occurrences.begin(), occurrences.end(), [](const auto& a, const auto& b){
+        return a.date == b.date;
+    });
+    occurrences.erase(last, occurrences.end());
     return occurrences;
 }
 
