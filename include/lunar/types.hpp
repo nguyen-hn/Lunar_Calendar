@@ -34,6 +34,11 @@ struct CanChi {
     int can_idx, chi_idx;
 };
 
+struct IsoWeekInfo {
+    int week_year = 0;
+    int week = 0;
+};
+
 struct DateInfo {
     SolarDate solar;
     LunarDate lunar;

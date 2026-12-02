@@ -59,14 +59,15 @@ int weekday_idx(int jdn) {
     return static_cast<int>(((jdn + 1) % 7 + 7) % 7);
 }
 
+long long iso_week1_monday_jdn(int year) {
+    const long long jan4_jdn = jdn_from_date(SolarDate{4, 1, year});
+    const int iso_weekday_0_mon = static_cast<int>(((jan4_jdn % 7) + 7) % 7);
+    return jan4_jdn - iso_weekday_0_mon;
+}
+
 }
 
 bool is_valid(SolarDate d) {
-#if 0
-    using namespace std::chrono;
-    year_month_day ymd{year{d.year}, month{d.month}, day{d.day}};
-    return ymd.ok();
-#else
     if (d.year < 1 || d.month < 1 || d.month > 12 || d.day < 1)
         return false;
     int daysInMonth[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
@@ -74,7 +75,11 @@ bool is_valid(SolarDate d) {
         daysInMonth[1] = 29;
     }
     return d.day <= daysInMonth[d.month - 1];
-#endif
+}
+
+bool is_valid(LunarDate d) {
+    if (d.year < 1 || d.month < 1 || d.month > 12 || d.day < 1 || d.day > 30) return false;
+    return true;
 }
 
 std::optional<LunarDate> to_lunar(SolarDate d, double tz) {
@@ -177,4 +182,27 @@ std::optional<DateInfo> date_info(const LunarDate& lunar_date, double tz) {
     return std::nullopt;
 }
 
+IsoWeekInfo iso_week_of_year(const SolarDate& solar_date) {
+    const int jdn = jdn_from_date(solar_date);
+    int week_year = solar_date.year;
+    int week1_jdn = iso_week1_monday_jdn(week_year);
+
+    if (jdn < week1_jdn) {
+        week_year = solar_date.year - 1;
+        week1_jdn = iso_week1_monday_jdn(week_year);
+    } else {
+        const int next_week1_jdn = iso_week1_monday_jdn(solar_date.year + 1);
+        if (jdn >= next_week1_jdn) {
+            week_year = solar_date.year + 1;
+            week1_jdn = next_week1_jdn;
+        }
+    }
+    const int week = static_cast<int>((jdn - week1_jdn)/7) + 1;
+    return IsoWeekInfo{week_year, week};
 }
+
+int week_number_of_year(const SolarDate& solar_date) {
+    return iso_week_of_year(solar_date).week;
+}
+
+} // namespace lunar

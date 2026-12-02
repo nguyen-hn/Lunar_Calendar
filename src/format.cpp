@@ -1,6 +1,5 @@
 #include "lunar/format.hpp"
 #include <ostream>
-#include <iostream>
 #include <cstdio>
 #include <charconv>
 
@@ -42,7 +41,9 @@ std::optional<T> parse_date(std::string_view s) {
         return lunar::SolarDate{day, month, year};
     } else if constexpr (std::is_same_v<T, lunar::LunarDate>) {
         return lunar::LunarDate{day, month, year, isLeap};
-    } else {}
+    } else {
+        return std::nullopt;
+    }
 }
 
 std::string zodiac_sign(const SolarDate& solar) {
@@ -78,12 +79,40 @@ constexpr std::array<const char*, 7> kWeekdayFull = {
     "Thứ năm", "Thứ sáu", "Thứ bảy"
 };
 
-constexpr const char* kBoldCyan   = "\033[1;36m";
-constexpr const char* kBoldYellow = "\033[1;33m";
-constexpr const char* kGreen      = "\033[0;32m";
-constexpr const char* kMagenta    = "\033[0;35m";
-constexpr const char* kNoColor    = "\033[0m";
-constexpr const char* kDim        = "\033[2m";
+constexpr const char* Reset       = "\033[0m";
+constexpr const char* Bold        = "\033[1m";
+constexpr const char* Dim         = "\033[2m";
+constexpr const char* Italic      = "\033[3m";
+constexpr const char* Underline   = "\033[4m";
+
+// Normal foreground
+constexpr const char* Black       = "\033[0;30m";
+constexpr const char* Red         = "\033[0;31m";
+constexpr const char* Green       = "\033[0;32m";
+constexpr const char* Yellow      = "\033[0;33m";
+constexpr const char* Blue        = "\033[0;34m";
+constexpr const char* Magenta     = "\033[0;35m";
+constexpr const char* Cyan        = "\033[0;36m";
+constexpr const char* White       = "\033[0;37m";
+
+// Bold foreground
+constexpr const char* BoldRed     = "\033[1;31m";
+constexpr const char* BoldGreen   = "\033[1;32m";
+constexpr const char* BoldYellow  = "\033[1;33m";
+constexpr const char* BoldBlue    = "\033[1;34m";
+constexpr const char* BoldMagenta = "\033[1;35m";
+constexpr const char* BoldCyan    = "\033[1;36m";
+constexpr const char* BoldWhite   = "\033[1;37m";
+
+// Bright foreground
+constexpr const char* Gray        = "\033[0;90m";
+constexpr const char* BrightRed   = "\033[0;91m";
+constexpr const char* BrightGreen = "\033[0;92m";
+constexpr const char* BrightYellow= "\033[0;93m";
+constexpr const char* BrightBlue  = "\033[0;94m";
+constexpr const char* BrightMag   = "\033[0;95m";
+constexpr const char* BrightCyan  = "\033[0;96m";
+constexpr const char* BrightWhite = "\033[0;97m";
 
 }
 
@@ -136,18 +165,18 @@ std::optional<LunarDate> parse_lunar(std::string_view str) {
 
 std::string to_string(const DateInfo& date_info, bool color) {
     std::string date_info_str = 
-        (color ? std::string(kGreen) : "")
+        (color ? std::string(Green) : "")
         + kWeekdayFull[date_info.weekday] + std::string(" ") + to_string(date_info.solar)
         + " (" + zodiac_sign(date_info.solar) + ")"
-        + (color ? std::string(kNoColor) : "")
+        + (color ? std::string(Reset) : "")
         + "\n" 
-        +(color ? std::string(kMagenta) : "") 
+        +(color ? std::string(Magenta) : "") 
         + to_string(date_info.lunar) + " (" + to_string(date_info.day)
         + ", " + to_string(date_info.month) + (date_info.lunar.leap ? "(nhuận)" : std::string("") )
         + ", " + to_string(date_info.year)
         + 
         + ") - " + to_string(date_info.term)
-        + (color ? std::string(kNoColor) : "");
+        + (color ? std::string(Reset) : "");
     return date_info_str;
 }
 

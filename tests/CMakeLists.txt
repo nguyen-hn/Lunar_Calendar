@@ -10,7 +10,10 @@ add_executable(test_leap_month test_leap_month.cpp)
 target_link_libraries(test_leap_month PRIVATE lunar)
 add_test(NAME leap_month COMMAND test_leap_month)
 
-# Đỏ cho tới khi to_solar kiểm ngày 30 của tháng thiếu
 add_executable(test_lunar_day30 test_lunar_day30.cpp)
 target_link_libraries(test_lunar_day30 PRIVATE lunar)
 add_test(NAME lunar_day30 COMMAND test_lunar_day30)
+
+add_executable(test_term test_term_of.cpp)
+target_link_libraries(test_term PRIVATE lunar)
+add_test(NAME lunar_term COMMAND test_term)

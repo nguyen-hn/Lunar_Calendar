@@ -3,10 +3,14 @@
 #include <ctime>
 #include <type_traits>
 #include <charconv>
+#include <fstream>
+#include <sstream>
+#include <unistd.h>
 #include <argparse/argparse.hpp>
 #include "lunar/calendar.hpp"
 #include "lunar/solar_terms.hpp"
 #include "lunar/format.hpp"
+#include "lunar/festivals.hpp"
 
 namespace {
 lunar::SolarDate today() {
@@ -17,6 +21,30 @@ lunar::SolarDate today() {
     return lunar::SolarDate{tm_local.tm_mday, tm_local.tm_mon + 1, tm_local.tm_year + 1900};
 }
 
+enum class ColorMode { Auto, Always, Never, Invalid };
+
+ColorMode parse_color_mode(const std::string& s) {
+    if (s == "auto") return ColorMode::Auto;
+    if (s == "always") return ColorMode::Always;
+    if (s == "never") return ColorMode::Never;
+    return ColorMode::Invalid;
+}
+
+bool resolve_use_color(ColorMode mode) {
+    switch(mode) {
+        case ColorMode::Always:
+            return true;
+        case ColorMode::Never:
+            return false;
+        case ColorMode::Auto:
+        {
+            const char* no_color = std::getenv("NO_COLOR");
+            if (no_color != nullptr && *no_color != '\0') return false;
+            return ::isatty(STDOUT_FILENO) == 1;
+        }
+    }
+    return false;
+}
 
 }
 
@@ -61,15 +89,15 @@ int main(int argc, char* argv[]) {
         .scan<'g', double>()
         .default_value(7.0);
 
-    program.add_argument("--color")
-        .help("print output with color")
-        .default_value(false)
-        .implicit_value(true);
+    program.add_argument("--color").metavar("WHEN")
+        .help("colorize the output: WHEN can be 'auto', 'always', or 'never'")
+        .default_value(std::string("auto"));
 
     try {
         program.parse_args(argc, argv);
         const double tz = program.get<double>("--tz");
-        const bool use_color = program.get<bool>("--color");
+        const ColorMode color_mode = parse_color_mode(program.get<std::string>("--color"));
+        const bool use_color = resolve_use_color(color_mode);
 
         if (program.is_used("--solar")) {
             const std::string solar_str = program.get<std::string>("--solar");
@@ -103,6 +131,20 @@ int main(int argc, char* argv[]) {
             }
         } else if (program.is_used("--holidays")) {
             const int year = program.get<int>("--year");
+            std::vector<lunar::Festival> festivals = lunar::default_festival();
+            std::ifstream file("festivals.txt");
+            if (!file.is_open()) {
+                std::cerr << "cannot open file\n";
+                return 1;
+            }
+            std::ostringstream buffer;
+            buffer << file.rdbuf();
+            std::string content = buffer.str();
+            std::vector<lunar::Festival> extra_festivals = lunar::parse_festivals(content);
+            festivals.insert(festivals.end(), extra_festivals.begin(), extra_festivals.end());
+            for(auto o: lunar::all_festivals(festivals, year, tz)) {
+                std::cout << o.festival->name << " " << lunar::to_string(o.date) << std::endl;
+            }
         } else if (program.is_used("--solarterm")) {
             const int year = program.get<int>("--solarterm");
             auto t = lunar::solar_term(year, tz);

@@ -1,0 +1,15 @@
+# name;cal;date;month;official;alias
+Giải phóng miền nam;solar;30;4;y;giai phong mien nam
+Quốc tế lao động;solar;1;5;y;quoc te lao dong
+Tết hàn thực;lunar;3;3;n;tet han thuc
+Tết đoan ngọ;lunar;5;5;n;tet doan ngo
+Giải phóng thủ đô;solar;10;10;n;giai phong thu do
+Ngày thương binh liệt sĩ;solar;27;7;y;ngay thuong binh liet si
+Ngày gia đình Việt Nam;solar;24;11;y;ngay gia dinh viet nam
+Ngày quốc tế phụ nữ;solar;8;3;n;ngay quoc te phu nu
+Ngày phụ nữ Việt Nam;solar;20;10;n;ngay phu nu viet nam
+Ngày nhà giáo Việt Nam;solar;20;11;n;ngay nha giao viet nam
+Ngày quân đội nhân dân;solar;22;12;n;ngay quan doi nhan dan
+Ngày cách mạng tháng 8;solar;19;8;n;ngay cach mang thang 8
+Ngày chiến thắng Điện Biên;solar;7;5;n;chien thang dien bien
+Test day;solar;1aa;12;n;test day
