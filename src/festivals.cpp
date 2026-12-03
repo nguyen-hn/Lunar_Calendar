@@ -14,6 +14,7 @@ constexpr std::string_view kDefaultFestivals = R"(
     Giỗ Tổ Hùng Vương;lunar;10;3;y;gio to|hung vuong
     Giải phóng miền nam;solar;30;4;y;giai phong mien nam
     Quốc tế lao động;solar;1;5;y;quoc te lao dong
+    Ngày thương binh liệt sĩ;solar;27;7;y;ngay thuong binh liet si
     Trung thu;lunar;15;8;n;trung thu|tet trung thu
     Quốc khánh;solar;2;9;y;quoc khanh
     Ông Táo;lunar;23;12;n;ong cong ong tao

@@ -16,7 +16,6 @@ struct Festival {
     Rule rule = Rule::Lunar;
     int day = 0, month = 0;
     bool official = false;
-    std::optional<SolarDate> (*special)(int lunar_year, double tz);
 };
 
 struct Occurrence {

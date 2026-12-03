@@ -2,6 +2,8 @@
 #include <ostream>
 #include <cstdio>
 #include <charconv>
+#include <array>
+#include <optional>
 
 namespace lunar {
 
@@ -46,22 +48,23 @@ std::optional<T> parse_date(std::string_view s) {
     }
 }
 
-std::string zodiac_sign(const SolarDate& solar) {
+std::string zodiac_sign(const SolarDate& solar, Language lang) {
     const int m = solar.month;
     const int d = solar.day;
+    const bool en = (lang == Language::En);
 
-    if ((m == 1 && d >= 20) || (m == 2 && d <= 18)) return "Bảo Bình ♒";
-    if ((m == 2 && d >= 19) || (m == 3 && d <= 20)) return "Song Ngư ♓";
-    if ((m == 3 && d >= 21) || (m == 4 && d <= 19)) return "Bạch Dương ♈";
-    if ((m == 4 && d >= 20) || (m == 5 && d <= 20)) return "Kim Ngưu ♉";
-    if ((m == 5 && d >= 21) || (m == 6 && d <= 21)) return "Song Tử ♊";
-    if ((m == 6 && d >= 22) || (m == 7 && d <= 22)) return "Cự Giải ♋";
-    if ((m == 7 && d >= 23) || (m == 8 && d <= 22)) return "Sư Tử ♌";
-    if ((m == 8 && d >= 23) || (m == 9 && d <= 22)) return "Xử Nữ ♍";
-    if ((m == 9 && d >= 23) || (m == 10 && d <= 23)) return "Thiên Bình ♎";
-    if ((m == 10 && d >= 24) || (m == 11 && d <= 22)) return "Bọ Cạp ♏";
-    if ((m == 11 && d >= 23) || (m == 12 && d <= 21)) return "Nhân Mã ♐";
-    return "Ma Kết ♑";
+    if ((m == 1 && d >= 20) || (m == 2 && d <= 18)) return en ? "Aquarius ♒" : "Bảo Bình ♒";
+    if ((m == 2 && d >= 19) || (m == 3 && d <= 20)) return en ? "Pisces ♓" : "Song Ngư ♓";
+    if ((m == 3 && d >= 21) || (m == 4 && d <= 19)) return en ? "Aries ♈" : "Bạch Dương ♈";
+    if ((m == 4 && d >= 20) || (m == 5 && d <= 20)) return en ? "Taurus ♉" : "Kim Ngưu ♉";
+    if ((m == 5 && d >= 21) || (m == 6 && d <= 21)) return en ? "Gemini ♊" : "Song Tử ♊";
+    if ((m == 6 && d >= 22) || (m == 7 && d <= 22)) return en ? "Cancer ♋" : "Cự Giải ♋";
+    if ((m == 7 && d >= 23) || (m == 8 && d <= 22)) return en ? "Leo ♌" : "Sư Tử ♌";
+    if ((m == 8 && d >= 23) || (m == 9 && d <= 22)) return en ? "Virgo ♍" : "Xử Nữ ♍";
+    if ((m == 9 && d >= 23) || (m == 10 && d <= 23)) return en ? "Libra ♎" : "Thiên Bình ♎";
+    if ((m == 10 && d >= 24) || (m == 11 && d <= 22)) return en ? "Scorpio ♏" : "Bọ Cạp ♏";
+    if ((m == 11 && d >= 23) || (m == 12 && d <= 21)) return en ? "Sagittarius ♐" : "Nhân Mã ♐";
+    return en ? "Capricorn ♑" : "Ma Kết ♑";
 }
 
 constexpr std::array<const char*, 10> kCan = {
@@ -74,9 +77,14 @@ constexpr std::array<const char*, 12> kChi = {
     "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi"
 };
 
-constexpr std::array<const char*, 7> kWeekdayFull = {
+constexpr std::array<const char*, 7> kWeekdayVi = {
     "Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư",
     "Thứ năm", "Thứ sáu", "Thứ bảy"
+};
+
+constexpr std::array<const char*, 7> kWeekdayEn = {
+    "Sunday", "Monday", "Tuesday", "Wednesday",
+    "Thursday", "Friday", "Saturday"
 };
 
 constexpr const char* Reset       = "\033[0m";
@@ -114,7 +122,17 @@ constexpr const char* BrightMag   = "\033[0;95m";
 constexpr const char* BrightCyan  = "\033[0;96m";
 constexpr const char* BrightWhite = "\033[0;97m";
 
+const char* weekday_label(int idx, Language lang) {
+    const int safe_idx = ((idx % 7) + 7) % 7;
+    return (lang == Language::En) ? kWeekdayEn[safe_idx] : kWeekdayVi[safe_idx];
 }
+
+std::string colorize(std::string_view text, const char* ansi_code, bool enabled) {
+    if (!enabled || ansi_code == nullptr) return std::string(text);
+    return std::string(ansi_code) + std::string(text) + Reset;
+}
+
+} // namespace
 
 std::string to_string(const SolarDate& solar_date) {
     char buf[32];
@@ -163,30 +181,29 @@ std::optional<LunarDate> parse_lunar(std::string_view str) {
     return parse_date<LunarDate>(str);
 }
 
-std::string to_string(const DateInfo& date_info, bool color) {
-    std::string date_info_str = 
-        (color ? std::string(Green) : "")
-        + kWeekdayFull[date_info.weekday] + std::string(" ") + to_string(date_info.solar)
-        + " (" + zodiac_sign(date_info.solar) + ")"
-        + (color ? std::string(Reset) : "")
-        + "\n" 
-        +(color ? std::string(Magenta) : "") 
-        + to_string(date_info.lunar) + " (" + to_string(date_info.day)
-        + ", " + to_string(date_info.month) + (date_info.lunar.leap ? "(nhuận)" : std::string("") )
+std::string to_string(const DateInfo& date_info, Format fmt) {
+    const bool en = (fmt.lang == Language::En);
+    const std::string leap_label = date_info.lunar.leap 
+        ? (en ? " (leap)" : " (nhuận)")
+        : std::string{};
+    
+    const std::string solar_line = std::string(weekday_label(date_info.weekday, fmt.lang))
+        + " " + to_string(date_info.solar)
+        + " (" + zodiac_sign(date_info.solar, fmt.lang) + ")";
+    const std::string lunar_line = to_string(date_info.lunar)
+        + " (" + to_string(date_info.day)
+        + ", " + to_string(date_info.month) + leap_label
         + ", " + to_string(date_info.year)
-        + 
-        + ") - " + to_string(date_info.term)
-        + (color ? std::string(Reset) : "");
-    return date_info_str;
+        + ") - " + to_string(date_info.term);
+
+    return colorize(solar_line, Green, fmt.color) + "\n" + colorize(lunar_line, Magenta, fmt.color);
 }
 
-std::string to_string(const Occurrence& occur, bool color) {
-    std::string occur_str = (color ? std::string(Blue): "")
-        + occur.festival->name
-        + (color ? std::string(Reset): "")
-        + "\t" + (color ? (occur.festival->official ? std::string(Red) : std::string(Green) ) : "")
-        + to_string(occur.date) + (color ? std::string(Reset): "");
-    return occur_str;
+std::string to_string(const Occurrence& occur, Format fmt) {
+    const std::string name_part = colorize(occur.festival->name, Blue, fmt.color);
+    const char* date_color = occur.festival->official ? Red : Green;
+    const std::string date_part = colorize(to_string(occur.date), date_color, fmt.color);
+    return name_part + "\t" + date_part;
 }
 
 }

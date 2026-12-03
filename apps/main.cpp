@@ -11,6 +11,7 @@
 #include "lunar/solar_terms.hpp"
 #include "lunar/format.hpp"
 #include "lunar/festivals.hpp"
+#include "lunar/types.hpp"
 
 namespace {
 lunar::SolarDate today() {
@@ -27,6 +28,9 @@ ColorMode parse_color_mode(const std::string& s) {
     if (s == "auto") return ColorMode::Auto;
     if (s == "always") return ColorMode::Always;
     if (s == "never") return ColorMode::Never;
+    throw std::invalid_argument(
+        "Unsupported color mode: '" + s + "' (expected: auto|always|never)"
+    );
     return ColorMode::Invalid;
 }
 
@@ -44,6 +48,22 @@ bool resolve_use_color(ColorMode mode) {
         }
     }
     return false;
+}
+
+lunar::Language parse_language(std::string_view sv) {
+    std::string lower;
+    lower.reserve(sv.size());
+    for(unsigned char ch: sv) {
+        lower.push_back(static_cast<char>(std::tolower(ch)));
+    }
+    if (lower == "vi") {
+        return lunar::Language::Vi;
+    } else if (lower == "en") {
+        return lunar::Language::En;
+    }
+    throw std::invalid_argument(
+        "Unsupported language: '" + std::string(sv) + "' (expected: vi, en)"
+    );
 }
 
 }
@@ -89,15 +109,21 @@ int main(int argc, char* argv[]) {
         .scan<'g', double>()
         .default_value(7.0);
 
+    // format printing
     program.add_argument("--color").metavar("WHEN")
         .help("colorize the output: WHEN can be 'auto', 'always', or 'never'")
         .default_value(std::string("auto"));
+    program.add_argument("--lang").metavar("LANG")
+        .help("output language: 'vi' or 'en'")
+        .default_value(std::string("vi"));
 
     try {
         program.parse_args(argc, argv);
         const double tz = program.get<double>("--tz");
         const ColorMode color_mode = parse_color_mode(program.get<std::string>("--color"));
-        const bool use_color = resolve_use_color(color_mode);
+        lunar::Format fmt;
+        fmt.color = resolve_use_color(color_mode);
+        fmt.lang = parse_language(program.get<std::string>("--lang"));
 
         if (program.is_used("--solar")) {
             const std::string solar_str = program.get<std::string>("--solar");
@@ -105,7 +131,7 @@ int main(int argc, char* argv[]) {
             if ( solar_date.has_value() ) {
                 auto date_info = lunar::date_info(*solar_date, tz);
                 if (date_info.has_value()) {
-                    std::cout << lunar::to_string(*date_info, use_color) << std::endl;
+                    std::cout << lunar::to_string(*date_info, fmt) << std::endl;
                 } else {
                     std::cerr << "Cannot convert to lunar date\n";
                     return 1;
@@ -120,7 +146,7 @@ int main(int argc, char* argv[]) {
             if (lunar_date.has_value()) {
                 auto date_info = lunar::date_info(*lunar_date, tz);
                 if (date_info.has_value()) {
-                    std::cout << lunar::to_string(*date_info, use_color) << std::endl;
+                    std::cout << lunar::to_string(*date_info, fmt) << std::endl;
                 } else {
                     std::cerr << "lunar date is no exists\n";
                     return 1;
@@ -144,7 +170,7 @@ int main(int argc, char* argv[]) {
             festivals.insert(festivals.end(), extra_festivals.begin(), extra_festivals.end());
             for(auto o: lunar::all_festivals(festivals, year, tz)) {
                 //std::cout << o.festival->name << " " << lunar::to_string(o.date) << std::endl;
-                std::cout << lunar::to_string(o, use_color) << std::endl;
+                std::cout << lunar::to_string(o, fmt) << std::endl;
             }
         } else if (program.is_used("--solarterm")) {
             const int year = program.get<int>("--solarterm");
@@ -156,7 +182,7 @@ int main(int argc, char* argv[]) {
             std::cout << "Hôm nay: ";
             auto date_info = lunar::date_info(current_day, tz);
             if (date_info.has_value()) {
-                std::cout << lunar::to_string(*date_info, use_color) << std::endl;
+                std::cout << lunar::to_string(*date_info, fmt) << std::endl;
             } else {
                 std::cerr << "Cannot convert to lunar date\n";
                 return 1;

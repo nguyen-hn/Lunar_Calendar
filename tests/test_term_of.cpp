@@ -17,5 +17,6 @@ int main(){
     }
   }
   printf("bad=%d/%d\n",bad,n);
+  return bad ? 1 : 0;
 }
 
