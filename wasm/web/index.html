@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lunar Calendar — Today</title>
+  <style>
+    body {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      max-width: 640px;
+      margin: 4rem auto;
+      padding: 0 1.25rem;
+      line-height: 1.6;
+    }
+    .toolbar {
+      margin-bottom: 1rem;
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    pre {
+      padding: 1rem;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      background: #f6f8fa;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h1>Lịch Âm Dương Hôm Nay</h1>
+  <div class="toolbar">
+    <label for="lang">Ngôn ngữ:</label>
+    <select id="lang">
+      <option value="vi" selected>Tiếng Việt (vi)</option>
+      <option value="en">English (en)</option>
+    </select>
+  </div>
+  <pre id="output">Đang tải WebAssembly...</pre>
+
+  <script src="./lunar_app.js"></script>
+  <script>
+    let lunarMod = null;
+
+    function renderToday() {
+      if (!lunarMod) return;
+      const now = new Date();
+      const lang = document.getElementById("lang").value;
+      const text = lunarMod.formatToday(
+        now.getFullYear(),
+        now.getMonth() + 1,
+        now.getDate(),
+        lang
+      );
+      document.getElementById("output").textContent = text;
+    }
+
+    document.getElementById("lang").addEventListener("change", renderToday);
+
+    createLunarModule().then((mod) => {
+      lunarMod = mod;
+      renderToday();
+    }).catch((err) => {
+      document.getElementById("output").textContent = "Lỗi khởi tạo WASM: " + err;
+    });
+  </script>
+</body>
+</html>
