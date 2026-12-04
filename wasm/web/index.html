@@ -44,10 +44,17 @@
 
     function renderToday() {
       if (!lunarMod) return;
+      const parts = new Intl.DateTimeFormat("en-US", {
+        year: "numeric",
+        month: "numeric",
+        day: "numeric"
+      }).formatToParts(new Date());
+      const day = Number(parts.find((p) => p.type === "day").value);
+      const month = Number(parts.find((p) => p.type === "month").value);
+      const year = Number(parts.find((p) => p.type === "year").value);
       const lang = document.getElementById("lang").value;
       const locale = (lang == "en") ? "en-GB" : "vi-VN";
-      const formatted = new Intl.DateTimeFormat(locale).format(new Date());
-      const text = lunarMod.formatToday(formatted, lang);
+      const text = lunarMod.formatDate(day, month, year, lang);
       document.getElementById("output").textContent = text;
     }
 
