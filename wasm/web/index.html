@@ -44,14 +44,10 @@
 
     function renderToday() {
       if (!lunarMod) return;
-      const now = new Date();
       const lang = document.getElementById("lang").value;
-      const text = lunarMod.formatToday(
-        now.getFullYear(),
-        now.getMonth() + 1,
-        now.getDate(),
-        lang
-      );
+      const locale = (lang == "en") ? "en-GB" : "vi-VN";
+      const formatted = new Intl.DateTimeFormat(locale).format(new Date());
+      const text = lunarMod.formatToday(formatted, lang);
       document.getElementById("output").textContent = text;
     }
 

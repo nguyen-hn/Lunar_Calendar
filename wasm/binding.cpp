@@ -5,14 +5,15 @@
 #include "lunar/format.hpp"
 
 namespace {
-std::string format_today_from_solar(int year, int month, int day, const std::string& lang_str) {
-    lunar::SolarDate solar{day, month, year};
-    const lunar::DateInfo info = lunar::get_date_info(solar);
-    lunar::Format fmt{lang_str == "en" ? lunar::Language::En : lunar::Language::Vi, false};
+std::string format_date_from_solar(int day, int month, int year, const std::string& lang_str) {
+    const auto info = lunar::date_info(lunar::SolarDate{day, month, year});
+    lunar::Format fmt;
+    fmt.lang  = (lang_str == "en") ? lunar::Language::En : lunar::Language::Vi;
+    fmt.color = false;
     return lunar::to_string(info, fmt);
 }
 }
 
 EMSCRIPTEN_BINDING(lunar_wasm) {
-    emscripten::function("formatToday", &format_today_from_solar);
+    emscripten::function("formatDate", &format_date_from_solar);
 }
