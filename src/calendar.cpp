@@ -2,6 +2,7 @@
 #include "lunar/calendar.hpp"
 #include "lunar/solar_terms.hpp"
 
+#include <iostream>
 namespace lunar {
 
 namespace {
@@ -55,9 +56,6 @@ CanChi day_canchi(const int jdn) {
     return CanChi{can_idx, chi_idx};
 }
 
-int weekday_idx(int jdn) {
-    return static_cast<int>(((jdn + 1) % 7 + 7) % 7);
-}
 
 long long iso_week1_monday_jdn(int year) {
     const long long jan4_jdn = jdn_from_date(SolarDate{4, 1, year});
@@ -65,21 +63,31 @@ long long iso_week1_monday_jdn(int year) {
     return jan4_jdn - iso_weekday_0_mon;
 }
 
+} // namespace
+
+int weekday_idx(int jdn) {
+    return static_cast<int>(((jdn + 1) % 7 + 7) % 7);
 }
 
 bool is_valid(SolarDate d) {
     if (d.year < 1 || d.month < 1 || d.month > 12 || d.day < 1)
         return false;
-    int daysInMonth[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-    if (is_leap_year(d.year)) {
-        daysInMonth[1] = 29;
-    }
-    return d.day <= daysInMonth[d.month - 1];
+    const int max_day = days_in_month(d.month, d.year);
+    return max_day > 0 && d.day <= max_day;
 }
 
 bool is_valid(LunarDate d) {
     if (d.year < 1 || d.month < 1 || d.month > 12 || d.day < 1 || d.day > 30) return false;
     return true;
+}
+
+int days_in_month(int month, int year) {
+    if (month < 1 || month > 12) return 0;
+    constexpr int daysInMonth[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (month == 2 && is_leap_year(year)) {
+        return 29;
+    }
+    return daysInMonth[month - 1];
 }
 
 std::optional<LunarDate> to_lunar(SolarDate d, double tz) {

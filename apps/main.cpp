@@ -71,6 +71,7 @@ lunar::Language parse_language(std::string_view sv) {
 int main(int argc, char* argv[]) {
     auto current_day = today();
     const int default_year = current_day.year;
+    const int default_month = current_day.month;
 
     argparse::ArgumentParser program("lunar-cli", "0.1");
     program.add_description("Vietnamese Lunar Calendar CLI");
@@ -97,6 +98,10 @@ int main(int argc, char* argv[]) {
         .scan<'i', int>()
         .default_value(default_year)
         .nargs(argparse::nargs_pattern::optional);
+    mode_group.add_argument("-M", "--month").metavar("MONTH")
+        .help("target month")
+        .scan<'i', int>()
+        .default_value(default_month);
 
     program.add_argument("-y", "--year").metavar("YEAR")
         .help("target year (used with --holidays)")
@@ -178,8 +183,12 @@ int main(int argc, char* argv[]) {
             for(auto d: t) {
                 std::cout << d << std::endl;
             }
+        } else if (program.is_used("--month")) {
+            const int month = program.get<int>("--month");
+            const int year = program.get<int>("--year");
+            std::cout << print_month_grid(month, year, 7.0, fmt) << std::endl;
         } else {
-            std::cout << "Hôm nay: ";
+            std::cout << (fmt.lang == lunar::Language::En ? "Today: " : "Hôm nay: ");
             auto date_info = lunar::date_info(current_day, tz);
             if (date_info.has_value()) {
                 std::cout << lunar::to_string(*date_info, fmt) << std::endl;
