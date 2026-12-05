@@ -3,20 +3,21 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Lunar Calendar — Today</title>
+  <title>Lunar Calendar</title>
   <style>
     body {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      max-width: 640px;
-      margin: 4rem auto;
-      padding: 0 1.25rem;
-      line-height: 1.6;
+      max-width: 720px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      line-height: 1.5;
     }
-    .toolbar {
-      margin-bottom: 1rem;
-      display: flex;
-      gap: 0.5rem;
-      align-items: center;
+    .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+        margin-bottom: 1rem;
     }
     pre {
       padding: 1rem;
@@ -28,41 +29,135 @@
   </style>
 </head>
 <body>
-  <h1>Lịch Âm Dương Hôm Nay</h1>
-  <div class="toolbar">
+  <h1>Lịch Âm Dương</h1>
+  <div class="controls">
     <label for="lang">Ngôn ngữ:</label>
     <select id="lang">
       <option value="vi" selected>Tiếng Việt (vi)</option>
       <option value="en">English (en)</option>
     </select>
+
+    <label for="date-picker"></label>
+    <input type="date" id="date-picker" />
+    <button type="button" id="btn-today">Hôm nay</button>
+    <button type="button" id="btn-prev-day">◀</button>
+    <button type="button" id="btn-next-day">▶</button>
   </div>
+
   <pre id="output">Đang tải WebAssembly...</pre>
 
   <script src="./lunar_app.js"></script>
   <script>
     let lunarMod = null;
+    let mode = "today"; // "today" | "custom"
+    let activeYMD = null; // { year, month, day }
 
-    function renderToday() {
+    function getZonedYMD(dateObj = new Date()) {
+        const parts = new Intl.DateTimeFormat("en-US", {
+            timeZone: "Asia/Ho_Chi_Minh",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+        }).formatToParts(dateObj);
+
+        return {
+            year: Number(parts.find((p) => p.type === "year").value),
+            month: Number(parts.find((p) => p.type === "month").value),
+            day: Number(parts.find((p) => p.type === "day").value),
+        };
+    }
+
+    function toInputValue({year, month, day}) {
+        const mm = String(month).padStart(2, "0");
+        const dd = String(day).padStart(2, "0");
+        return `${dd}-${mm}-${year}`;
+    }
+
+    function parseInputValue(val) {
+        if (!val) return null;
+        const [y,m,d] = val.split("-").map(Number);
+        if (!y || !m || !d) return null;
+        return {year: y, month: m, day: d};
+    }
+
+    function shiftYMD({year, month, day}, deltaDays) {
+        const dt = new Date(Date.UTC(year, month - 1, day + deltaDays, 12, 0, 0));
+        return {
+            year: dt.getUTCFullYear(),
+            month: dt.getUTCMonth() + 1,
+            day: dt.getUTCDate(),
+        };
+    }
+
+    function sameYMD(a,b) {
+        return a && b && a.year === b.year && a.month === b.month && a.day === b.day;
+    }
+
+    function render() {
       if (!lunarMod) return;
       const parts = new Intl.DateTimeFormat("en-US", {
         year: "numeric",
         month: "numeric",
         day: "numeric"
       }).formatToParts(new Date());
-      const day = Number(parts.find((p) => p.type === "day").value);
-      const month = Number(parts.find((p) => p.type === "month").value);
-      const year = Number(parts.find((p) => p.type === "year").value);
       const lang = document.getElementById("lang").value;
       const locale = (lang == "en") ? "en-GB" : "vi-VN";
+      const pickerEl = document.getElementById("date-picker");
+      pickerEl.value = toInputValue(activeYMD);
+
+      const { day, month, year } = activeYMD;
       const text = lunarMod.formatDate(day, month, year, lang);
       document.getElementById("output").textContent = text;
     }
 
-    document.getElementById("lang").addEventListener("change", renderToday);
+    function setToToday() {
+        mode = "today";
+        activeYMD = getZonedYMD();
+        render();
+    }
+
+    function setCustomYMD(ymd) {
+        if (!ymd || ymd.month < 1 || ymd.month > 12 || ymd.day < 1 || ymd.day > 31) {
+            console.warn("[setCustomYMD invalid]", ymd)    
+            return;
+        }
+        mode = "custom";
+        activeYMD = ymd;
+        render();
+    }
+
+    function checkRolloverIfTodayMode() {
+        if (!lunarMod || mode !== "today") return;
+        const nowYMD = getZonedYMD();
+        if (!sameYMD(nowYMD, activeYMD)) {
+            activeYMD = nowYMD;
+            render();
+        }
+    }
+
+    document.getElementById("lang").addEventListener("change", render);
+    document.getElementById("date-picker").addEventListener("change", (e) => {
+        const parsed = parseInputValue(e.target.value);
+        if (parsed) setCustomYMD(parsed);
+    });
+    document.getElementById("btn-today").addEventListener("click", setToToday);
+    document.getElementById("btn-prev-day").addEventListener("click", () => {
+        if (!activeYMD) return;
+        setCustomYMD(shiftYMD(activeYMD, -1));
+    });
+    document.getElementById("btn-next-day").addEventListener("click", () => {
+        if (!activeYMD) return;
+        setCustomYMD(shiftYMD(activeYMD, 1));
+    });
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden) checkRolloverIfTodayMode();
+    });
+    window.addEventListener("focus", checkRolloverIfTodayMode);
+    setInterval(checkRolloverIfTodayMode, 60_000);
 
     createLunarModule().then((mod) => {
       lunarMod = mod;
-      renderToday();
+      render();
     }).catch((err) => {
       document.getElementById("output").textContent = "Lỗi khởi tạo WASM: " + err;
     });

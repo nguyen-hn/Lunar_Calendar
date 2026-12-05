@@ -14,3 +14,4 @@ Ngày chiến thắng Điện Biên;solar;7;5;n;chien thang dien bien
 Tết nguyên tiêu;lunar;15;1;n;tet nguyen tieu
 Noel;solar;25;12;n;noel
 Halloween;solar;31;10;n;halloween
+Quốc tế thiếu nhi;solar;1;6;n;quoc te thieu nhi
