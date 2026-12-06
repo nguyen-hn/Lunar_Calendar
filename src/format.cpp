@@ -147,6 +147,10 @@ std::string colorize(std::string_view text, const char* ansi_code, bool enabled)
 
 } // namespace
 
+std::string get_month_label(int month, Language lang) {
+    return (lang == Language::En) ? kMonthEn[month - 1] : kMonthVi[month - 1];
+}
+
 std::string to_string(const SolarDate& solar_date) {
     char buf[32];
     const char* fmt = "%02d/%02d/%04d";
@@ -234,7 +238,7 @@ std::string print_month_grid(int month, int year, double tz, Format fmt) {
     const int num_rows = total_cells / 7;
     const int start_jdn = first_jdn - leading;
     const std::string header_row = 
-        colorize( ( (fmt.lang == Language::En) ? kMonthEn[month - 1] : kMonthVi[month - 1]) 
+        colorize( get_month_label(month, fmt.lang) 
             + std::string{"/"} + std::to_string(year), Yellow, fmt.color);
     const std::string weekday_row = (fmt.lang == Language::En 
         ? colorize("Wk   |  Mon   |  Tue    |  Wed    |  Thu   |  Fri   |  Sat   |  Sun", Green, fmt.color)

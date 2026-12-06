@@ -33,7 +33,7 @@ std::optional<SolarDate> parse_solar(std::string_view str);
 std::optional<LunarDate> parse_lunar(std::string_view str);
 
 std::string print_month_grid(int month, int year, double tz, Format fmt = {});
-
+std::string get_month_label(int month, Language lang);
 }
 
 #endif // LUNAR_FORMAT_HPP_
