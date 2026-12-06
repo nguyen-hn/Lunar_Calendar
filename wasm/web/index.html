@@ -20,11 +20,75 @@
         margin-bottom: 1rem;
     }
     pre {
+      background: #f5f5f5;
       padding: 1rem;
-      border: 1px solid #d0d7de;
       border-radius: 6px;
-      background: #f6f8fa;
       white-space: pre-wrap;
+      margin-bottom: 1.25rem;
+    }
+    .grid-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+    }
+    table.calendar-grid {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+    table.calendar-grid th,
+    table.calendar-grid td {
+        border: 1px solid #ddd;
+        padding: 0.45rem;
+        vertical-align: top;
+    }
+    table.calendar-grid th {
+        background: #fafafa;
+        text-align: center;
+        font-size: 0.9rem;
+    }
+    td.week-col {
+        width: 4.2rem;
+        text-align: center;
+        vertical-align: middle;
+        background: #f8f9fa;
+        font-size: 0.85rem;
+        color: #555;
+        font-weight: 600;
+    }
+    td.day-cell {
+        height: 4.2rem;
+        cursor: pointer;
+        background: #fff;
+        transition: background 0.12s ease;
+    }
+    td.day-cell:hover {
+        background: #eef5ff;
+    }
+    td.day-cell.other-month {
+        background: #fcfcfc;
+        color: #999;
+    }
+    td.day-cell.is-today {
+        outline: 2px solir #0b57d0;
+        outline-offset: -2px;
+    }
+    td.day-cell.is-selected {
+        background: #d3e3fd;
+        font-weight: 600;
+    }
+    .solar-num {
+        font-size: 1rem;
+    }
+    .lunar-sub {
+        font-size: 0.78rem;
+        color: #444;
+        margin-top: 02.rem;
+    }
+    td.day-cell.other-month .lunar-sub {
+        color: #aaa;
     }
   </style>
 </head>
@@ -45,6 +109,14 @@
   </div>
 
   <pre id="output">Đang tải WebAssembly...</pre>
+
+  <div class="grid-header">
+     <span id="month-title"></span>
+  </div>
+  <table class="calendar-grid">
+    <thead><tr><th>Week</th><th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th><th>Su</th></tr></thead>
+    <tbody id="calendar-body"></tbody>
+  </table>
 
   <script src="./lunar_app.js"></script>
   <script>
@@ -93,6 +165,123 @@
         return a && b && a.year === b.year && a.month === b.month && a.day === b.day;
     }
 
+    function mon0Index({year, month, day}) {
+        const utcDay = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+        return (utcDay + 6)%7;
+    }
+
+    function daysInMonth(year, month) {
+        return new Date(Date.UTC(year, month, 0)).getUTCDate();
+    }
+
+    function isoWeekNumber({day, month, year}) {
+        const dt = new Date(Date.UTC(year, month - 1, day));
+        const dayNum = dt.getUTCDay() || 7;
+        dt.setUTCDate(dt.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
+        return Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
+    }
+
+    function buildMonthRows(year, month) {
+        const firstOfMonth = {year, month, day: 1};
+        const leading = mon0Index(firstOfMonth);
+        const dim = daysInMonth(year, month);
+        const totalUsed = leading + dim;
+        const trailing = (7 - (totalUsed % 7)) % 7;
+        const totalCells = totalUsed + trailing;
+        const gridStart = shiftYMD(firstOfMonth, -leading);
+        const cells = [];
+        for(let i = 0; i < totalCells; i++) {
+            const ymd = shiftYMD(gridStart, i);
+            cells.push({
+                ...ymd,
+                inCurrentMonth: ymd.year === year && ymd.month === month,
+            });
+        }
+        const rows = [];
+        for(let r = 0; r < totalCells / 7; r++) {
+            const weekCells = cells.slice(r * 7, r * 7 + 7);
+            const WeekNo = isoWeekNumber(weekCells[3]);
+            rows.push({ WeekNo, days: weekCells });
+        }
+        return rows;
+    }
+
+    function renderMonthGrid(lang) {
+        if (!lunarMod) return;
+
+        console.log("start get data ===>");
+
+        const {year, month} = activeYMD;
+        const todayYMD = getZonedYMD();
+        
+        document.getElementById("month-title").textContent =
+            lang === "en"
+                ? `Month ${month}/${year}`
+                : `Thangs ${month}/${year}`;
+
+        let lunarMap = null;
+        if (typeof lunarMod.getMonthLunarJson === "function") {
+            try {
+                const raw = lunarMod.getMonthLunarJson(month, year, 7.0, lang);
+                console.log("[getMonthLunarJson raw string]: ", raw);
+                lunarMap = JSON.parse(raw);
+                console.log("[getMonthLunarJson] parsed: ", lunarMap);
+            } catch (err) {
+                console.error("[getMonthLunarJson error]", err);
+            }
+        } else {
+            console.error("[renderMonthGrid] getMonthLunarJson is not a function");
+        }
+
+        const lunarByKey = new Map();
+        if (lunarMap && Array.isArray(lunarMap.rows)) {
+            for(const r of lunarMap.rows) {
+                for(const item of r.days || []) {
+                    lunarByKey.set(`${item.year}-${item.month}-${item.day}`, item);
+                }
+            }
+        }
+
+        const tbody = document.getElementById("calendar-body");
+        tbody.innerHTML = "";
+        const rows = buildMonthRows(year, month);
+        for (const row of rows) {
+            const tr = document.createElement("tr");
+            const weekTd = document.createElement("td");
+            weekTd.className = "week-col";
+            weekTd.textContent = `W${String(row.WeekNo ?? row.weekNo).padStart(2, "0")}`;
+            tr.appendChild(weekTd);
+            for (const d of row.days) {
+                const td = document.createElement("td");
+                td.className = "day-cell";
+                if (!d.inCurrentMonth) td.classList.add("other-month");
+                if (sameYMD(d, todayYMD)) td.classList.add("is-today");
+                if (sameYMD(d, activeYMD)) td.classList.add("is-selected");
+                const solarDiv = document.createElement("div");
+                solarDiv.className = "solar-num";
+                solarDiv.textContent = `${d.day}/${d.month}`;
+                
+                const lunarDiv = document.createElement("div");
+                lunarDiv.className = "lunar-sub";
+                const item = lunarByKey.get(`${d.year}-${d.month}-${d.day}`);
+                if (item && item.has_lunar) {
+                    const leapTag = item.leap ? (lang === "en" ? " (leap)" : " (nhuan)") : "";
+                    lunarDiv.textContent = d.lunar_label || `${item.lunar_day}/${item.lunar_month}${leapTag}`;
+                } else {
+                    lunarDiv.textContent = "";
+                }
+                td.appendChild(solarDiv);
+                td.appendChild(lunarDiv);
+                td.addEventListener("click", () => {
+                    setCustomYMD({year: d.year, month: d.month, day: d.day});
+                });
+                tr.appendChild(td);
+            }
+            tbody.appendChild(tr);
+        }
+    }
+
     function render() {
       if (!lunarMod) return;
       const parts = new Intl.DateTimeFormat("en-US", {
@@ -108,6 +297,8 @@
       const { day, month, year } = activeYMD;
       const text = lunarMod.formatDate(day, month, year, lang);
       document.getElementById("output").textContent = text;
+
+      renderMonthGrid(lang);
     }
 
     function setToToday() {
