@@ -100,6 +100,13 @@ constexpr std::array<const char*, 12> kMonthVi = {
     "Tháng 7", "Tháng 8","Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"
 };
 
+constexpr std::array<const char*, 7> kWeekdayAbbrEn = {
+    "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"
+};
+constexpr std::array<const char*, 7> kWeekdayAbbrVi = {
+    "T2", "T3", "T4", "T5", "T6", "T7", "CN"
+};
+
 constexpr const char* Reset       = "\033[0m";
 constexpr const char* Bold        = "\033[1m";
 constexpr const char* Dim         = "\033[2m";
@@ -148,6 +155,7 @@ std::string colorize(std::string_view text, const char* ansi_code, bool enabled)
 } // namespace
 
 std::string get_month_label(int month, Language lang) {
+    if (month < 1 || month > 12) return std::string{};
     return (lang == Language::En) ? kMonthEn[month - 1] : kMonthVi[month - 1];
 }
 
@@ -230,42 +238,50 @@ std::string print_month_grid(int month, int year, double tz, Format fmt) {
     }
     const SolarDate first{1, month, year};
     int first_jdn = jdn_from_date(first);
-    const int leading = weekday_idx(first_jdn);
-    std::cout << "leading: " << leading << std::endl;
+    const int leading = (weekday_idx(first_jdn) + 6) % 7;
     const int total_used = leading + dim;
     const int trailing = (7 - (total_used % 7)) % 7;
     const int total_cells = total_used + trailing;
     const int num_rows = total_cells / 7;
     const int start_jdn = first_jdn - leading;
+    constexpr int kCellW = 7;
+    const std::string sep = " | ";
     const std::string header_row = 
         colorize( get_month_label(month, fmt.lang) 
             + std::string{"/"} + std::to_string(year), Yellow, fmt.color);
-    const std::string weekday_row = (fmt.lang == Language::En 
-        ? colorize("Wk   |  Mon   |  Tue    |  Wed    |  Thu   |  Fri   |  Sat   |  Sun", Green, fmt.color)
-        : colorize("Tuần |  T2    |  T3     |  T4     |  T5    |  T6    |  T7    |  CN", Green, fmt.color) );
+    std::string weekday_row = (fmt.lang == Language::En) ? "Wk  " : "Tuần";
+    for(int c = 0; c < 7; ++c) {
+        char b[16];
+        std::snprintf(b, sizeof b, "%-*s", kCellW, (fmt.lang == Language::En ? kWeekdayAbbrEn[c] : kWeekdayAbbrVi[c] ));
+        weekday_row += sep + b;
+    }
     std::string week_rows = "";
     for(int r = 0; r < num_rows; ++r) {
         const int row_base_jdn = start_jdn + r * 7;
         const SolarDate thursday = date_from_jdn(row_base_jdn + 3);
         const int wk = week_number_of_year(thursday);
-        std::string row = "W" + std::to_string(wk) + (wk < 10 ? "   | " : "  | ");
+        std::string row = "W" + std::to_string(wk) + " "; // + (wk < 10 ? "   | " : "  | ");
         for(int c = 0; c < 7; c++) {
             const SolarDate s = date_from_jdn(row_base_jdn + c);
             const bool in_month = (s.year == year && s.month == month);
             std::string cell;
             if (in_month == false) {
-                cell = std::string(5, ' ');
+                cell = std::string(kCellW, ' ');
             } else {
                 const auto info = date_info(s, tz);
                 if (info) {
-                    cell += colorize(std::to_string(s.day), Magenta, fmt.color) 
-                        + "(" + colorize(std::to_string(info->lunar.day), Blue, fmt.color) + ")";
+                    char d[64], l[8];
+                    std::snprintf(d, sizeof d, "%2d", s.day);
+                    std::snprintf(l, sizeof l, "%2d", info->lunar.day);
+                    cell = colorize(d, Magenta, fmt.color) + " (" + colorize(l, Green, fmt.color) + ")";
+                    //cell += colorize(std::to_string(s.day), Magenta, fmt.color) 
+                    //    + "(" + colorize(std::to_string(info->lunar.day), Blue, fmt.color) + ")";
                 }
             }
-            row += cell;
-            if (c < 6) {
-                row += " | ";
-            }
+            row += sep + cell;
+            //if (c < 6) {
+            //    row += "|";
+            //}
         }
         week_rows += row + "\n";
     }

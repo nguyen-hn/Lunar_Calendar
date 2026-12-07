@@ -186,7 +186,11 @@ int main(int argc, char* argv[]) {
         } else if (program.is_used("--month")) {
             const int month = program.get<int>("--month");
             const int year = program.get<int>("--year");
-            std::cout << print_month_grid(month, year, 7.0, fmt) << std::endl;
+            if (month < 1 || month > 12) {
+                std::cout << "Invalid month " << month << "(1-12).\n";
+                return 1;
+            }
+            std::cout << print_month_grid(month, year, tz, fmt) << std::endl;
         } else {
             std::cout << (fmt.lang == lunar::Language::En ? "Today: " : "Hôm nay: ");
             auto date_info = lunar::date_info(current_day, tz);

@@ -139,10 +139,12 @@
         };
     }
 
+    function pad2(n) {
+        return String(n).padStart(2, "0");
+    }
+
     function toInputValue({year, month, day}) {
-        const mm = String(month).padStart(2, "0");
-        const dd = String(day).padStart(2, "0");
-        return `${dd}-${mm}-${year}`;
+        return `${pad2(day)}-${pad2(month)}-${year}`;
     }
 
     function parseInputValue(val) {
@@ -150,6 +152,15 @@
         const [y,m,d] = val.split("-").map(Number);
         if (!y || !m || !d) return null;
         return {year: y, month: m, day: d};
+    }
+
+    function syncDatePicker() {
+        const picker = document.getElementById("date-picker");
+        if (!picker || !activeYMD) return;
+        const formatted = toInputValue(activeYMD);
+        if (picker.value !== formatted) {
+            picker.value = formatted;
+        }
     }
 
     function shiftYMD({year, month, day}, deltaDays) {
@@ -210,8 +221,6 @@
     function renderMonthGrid(lang) {
         if (!lunarMod) return;
 
-        console.log("start get data ===>");
-
         const {year, month} = activeYMD;
         const todayYMD = getZonedYMD();
         
@@ -224,9 +233,7 @@
         if (typeof lunarMod.getMonthLunarJson === "function") {
             try {
                 const raw = lunarMod.getMonthLunarJson(month, year, 7.0, lang);
-                console.log("[getMonthLunarJson raw string]: ", raw);
                 lunarMap = JSON.parse(raw);
-                console.log("[getMonthLunarJson] parsed: ", lunarMap);
             } catch (err) {
                 console.error("[getMonthLunarJson error]", err);
             }
@@ -343,6 +350,20 @@
     document.addEventListener("visibilitychange", () => {
         if (document.hidden) checkRolloverIfTodayMode();
     });
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const picker = document.getElementById("date-picker");
+        if (picker) {
+            picker.addEventListener("change", (e) => {
+                const parsed = parseInputValue(e.target.value);
+                if (parsed) {
+                    setCustomYMD(parsed);
+                }
+            });
+        }
+        syncDatePicker();
+    });
+
     window.addEventListener("focus", checkRolloverIfTodayMode);
     setInterval(checkRolloverIfTodayMode, 60_000);
 
