@@ -72,7 +72,7 @@
         color: #999;
     }
     td.day-cell.is-today {
-        outline: 2px solir #0b57d0;
+        outline: 2px solid #0b57d0;
         outline-offset: -2px;
     }
     td.day-cell.is-selected {
@@ -85,7 +85,7 @@
     .lunar-sub {
         font-size: 0.78rem;
         color: #444;
-        margin-top: 02.rem;
+        margin-top: 0.2rem;
     }
     td.day-cell.other-month .lunar-sub {
         color: #aaa;
@@ -114,7 +114,7 @@
      <span id="month-title"></span>
   </div>
   <table class="calendar-grid">
-    <thead><tr><th>Week</th><th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th><th>Su</th></tr></thead>
+    <thead id="calendar-head"></thead>
     <tbody id="calendar-body"></tbody>
   </table>
 
@@ -123,6 +123,10 @@
     let lunarMod = null;
     let mode = "today"; // "today" | "custom"
     let activeYMD = null; // { year, month, day }
+    const WEEKDAY_HEADERS = {
+        vi: {week: "Tuần", days: ["T2","T3","T4","T5","T6","T7","CN"]},
+        en: {week: "Week", days: ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]},
+    };
 
     function getZonedYMD(dateObj = new Date()) {
         const parts = new Intl.DateTimeFormat("en-US", {
@@ -144,7 +148,7 @@
     }
 
     function toInputValue({year, month, day}) {
-        return `${pad2(day)}-${pad2(month)}-${year}`;
+        return `${year}-${pad2(month)}-${pad2(day)}`;
     }
 
     function parseInputValue(val) {
@@ -193,6 +197,25 @@
         return Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
     }
 
+    function renderWeekdayHeader(lang) {
+        const thead = document.getElementById("calendar-head");
+        if (!thead) return;
+        const cfg = WEEKDAY_HEADERS[lang] || WEEKDAY_HEADERS.vi;
+        thead.innerHTML = "";
+
+        const tr = document.createElement("tr");
+        const weekTh = document.createElement("th");
+        weekTh.textContent = cfg.week;
+        tr.appendChild(weekTh);
+
+        for(const label of cfg.days) {
+            const th = document.createElement("th");
+            th.textContent = label;
+            tr.appendChild(th);
+        }
+        thead.appendChild(tr);
+    }
+
     function buildMonthRows(year, month) {
         const firstOfMonth = {year, month, day: 1};
         const leading = mon0Index(firstOfMonth);
@@ -220,6 +243,8 @@
 
     function renderMonthGrid(lang) {
         if (!lunarMod) return;
+        
+        renderWeekdayHeader(lang);
 
         const {year, month} = activeYMD;
         const todayYMD = getZonedYMD();
@@ -349,19 +374,6 @@
     });
     document.addEventListener("visibilitychange", () => {
         if (document.hidden) checkRolloverIfTodayMode();
-    });
-
-    document.addEventListener("DOMContentLoaded", () => {
-        const picker = document.getElementById("date-picker");
-        if (picker) {
-            picker.addEventListener("change", (e) => {
-                const parsed = parseInputValue(e.target.value);
-                if (parsed) {
-                    setCustomYMD(parsed);
-                }
-            });
-        }
-        syncDatePicker();
     });
 
     window.addEventListener("focus", checkRolloverIfTodayMode);
