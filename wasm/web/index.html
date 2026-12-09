@@ -373,7 +373,7 @@
         setCustomYMD(shiftYMD(activeYMD, 1));
     });
     document.addEventListener("visibilitychange", () => {
-        if (document.hidden) checkRolloverIfTodayMode();
+        if (!document.hidden) checkRolloverIfTodayMode();
     });
 
     window.addEventListener("focus", checkRolloverIfTodayMode);

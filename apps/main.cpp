@@ -3,6 +3,7 @@
 #include <ctime>
 #include <type_traits>
 #include <charconv>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <unistd.h>
@@ -12,6 +13,8 @@
 #include "lunar/format.hpp"
 #include "lunar/festivals.hpp"
 #include "lunar/types.hpp"
+
+namespace fs = std::filesystem;
 
 namespace {
 lunar::SolarDate today() {
@@ -66,6 +69,22 @@ lunar::Language parse_language(std::string_view sv) {
     );
 }
 
+std::optional<fs::path> default_festivals_path() {
+    if (const char* xdg = std::getenv("XDG_CONFIG_HOME"); xdg && *xdg) {
+        return fs::path(xdg) / "lunar" / "festivals.txt";
+    }
+    if (const char* home = std::getenv("HOME"); home && *home) {
+        return fs::path(home) / ".config" / "lunar" / "festivals.txt";
+    }
+    return std::nullopt;
+}
+
+std::optional<std::string> read_file(const fs::path& p) {
+    std::ifstream in(p, std::ios::binary);
+    if (!in) return std::nullopt;
+    return std::string(std::istreambuf_iterator<char>(in), {});
+}
+
 }
 
 int main(int argc, char* argv[]) {
@@ -113,6 +132,9 @@ int main(int argc, char* argv[]) {
         .help("timezone offset in hours (default: 7.0 for UTC+7)")
         .scan<'g', double>()
         .default_value(7.0);
+
+    program.add_argument("--festivals").metavar("PATH")
+        .help("extra festivals file (default: ~/.config/lunar/festivals.txt)");
 
     // format printing
     program.add_argument("--color").metavar("WHEN")
@@ -162,19 +184,33 @@ int main(int argc, char* argv[]) {
             }
         } else if (program.is_used("--holidays")) {
             const int year = program.get<int>("--year");
-            std::vector<lunar::Festival> festivals = lunar::default_festival();
-            std::ifstream file("festivals.txt");
-            if (!file.is_open()) {
-                std::cerr << "cannot open file\n";
-                return 1;
+            std::vector<lunar::Festival> user;
+            if (program.is_used("--festivals")) {
+                const fs::path p = program.get<std::string>("--festivals");
+                auto content = read_file(p);
+                if (!content) {
+                    std::cerr << "cannot open festivals file: " << p << "\n";
+                    return 1;
+                }
+                user = lunar::parse_festivals(*content);
+            } else if (auto p = default_festivals_path()) {
+                if (auto content = read_file(*p)) {
+                    user = lunar::parse_festivals(*content);
+                }
             }
-            std::ostringstream buffer;
-            buffer << file.rdbuf();
-            std::string content = buffer.str();
-            std::vector<lunar::Festival> extra_festivals = lunar::parse_festivals(content);
-            festivals.insert(festivals.end(), extra_festivals.begin(), extra_festivals.end());
+            //std::vector<lunar::Festival> festivals = lunar::default_festival();
+            //std::ifstream file("festivals.txt");
+            //if (!file.is_open()) {
+            //    std::cerr << "cannot open file\n";
+            //    return 1;
+            //}
+            //std::ostringstream buffer;
+            //buffer << file.rdbuf();
+            //std::string content = buffer.str();
+            //std::vector<lunar::Festival> extra_festivals = lunar::parse_festivals(content);
+            //festivals.insert(festivals.end(), extra_festivals.begin(), extra_festivals.end());
+            const auto festivals = lunar::merge_festivals(lunar::default_festival(), user);
             for(auto o: lunar::all_festivals(festivals, year, tz)) {
-                //std::cout << o.festival->name << " " << lunar::to_string(o.date) << std::endl;
                 std::cout << lunar::to_string(o, fmt) << std::endl;
             }
         } else if (program.is_used("--solarterm")) {
@@ -187,7 +223,7 @@ int main(int argc, char* argv[]) {
             const int month = program.get<int>("--month");
             const int year = program.get<int>("--year");
             if (month < 1 || month > 12) {
-                std::cout << "Invalid month " << month << "(1-12).\n";
+                std::cerr << "Invalid month " << month << " (1-12).\n";
                 return 1;
             }
             std::cout << print_month_grid(month, year, tz, fmt) << std::endl;

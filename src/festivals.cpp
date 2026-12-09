@@ -139,14 +139,24 @@ std::vector<Occurrence> all_festivals(const std::vector<Festival>& festivals, in
             occurrences.push_back(o);
         }
     }
-    std::sort(occurrences.begin(), occurrences.end(), [](const auto& a, const auto& b){
+    std::stable_sort(occurrences.begin(), occurrences.end(), [](const auto& a, const auto& b){
         return jdn_from_date(a.date) < jdn_from_date(b.date);
     });
-    auto last = std::unique(occurrences.begin(), occurrences.end(), [](const auto& a, const auto& b){
-        return a.date == b.date;
-    });
-    occurrences.erase(last, occurrences.end());
+    //auto last = std::unique(occurrences.begin(), occurrences.end(), [](const auto& a, const auto& b){
+    //    return a.date == b.date;
+    //});
+    //occurrences.erase(last, occurrences.end());
     return occurrences;
+}
+
+std::vector<Festival> merge_festivals(std::vector<Festival> base, const std::vector<Festival>& extra) {
+    for(const auto& f: extra) {
+        auto it = std::find_if(base.begin(), base.end(),
+                               [&](const Festival& b) { return b.name == f.name; });
+        if (it != base.end()) *it = f;
+        else base.push_back(f);
+    }
+    return base;
 }
 
 } // namespace lunar

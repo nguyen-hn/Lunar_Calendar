@@ -28,6 +28,7 @@ const Festival* find_festival(std::string_view name_or_alias);
 std::vector<SolarDate> resolve(const Festival& f, int solar_year, double tz);
 std::vector<Occurrence> all_festivals(const std::vector<Festival>& festivals, int solar_year, double tz);
 std::vector<Festival> parse_festivals(std::string_view str);
+std::vector<Festival> merge_festivals(std::vector<Festival> base, const std::vector<Festival>& extra);
 
 } // namespace lunar
 

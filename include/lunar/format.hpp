@@ -15,7 +15,7 @@ enum class Language {
 
 struct Format {
     Language lang = Language::Vi;
-    bool color = true;
+    bool color = false;
 };
 
 std::ostream& operator<<(std::ostream& out, const SolarDate& solar_date);

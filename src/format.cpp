@@ -244,7 +244,7 @@ std::string print_month_grid(int month, int year, double tz, Format fmt) {
     const int total_cells = total_used + trailing;
     const int num_rows = total_cells / 7;
     const int start_jdn = first_jdn - leading;
-    constexpr int kCellW = 7;
+    constexpr int kCellW = 10;
     const std::string sep = " | ";
     const std::string header_row = 
         colorize( get_month_label(month, fmt.lang) 
@@ -260,7 +260,9 @@ std::string print_month_grid(int month, int year, double tz, Format fmt) {
         const int row_base_jdn = start_jdn + r * 7;
         const SolarDate thursday = date_from_jdn(row_base_jdn + 3);
         const int wk = week_number_of_year(thursday);
-        std::string row = "W" + std::to_string(wk) + " "; // + (wk < 10 ? "   | " : "  | ");
+        char buf_wk[16];
+        std::snprintf(buf_wk, sizeof buf_wk, "W%-3d", wk);
+        std::string row = std::string(buf_wk);
         for(int c = 0; c < 7; c++) {
             const SolarDate s = date_from_jdn(row_base_jdn + c);
             const bool in_month = (s.year == year && s.month == month);
@@ -272,8 +274,13 @@ std::string print_month_grid(int month, int year, double tz, Format fmt) {
                 if (info) {
                     char d[64], l[8];
                     std::snprintf(d, sizeof d, "%2d", s.day);
-                    std::snprintf(l, sizeof l, "%2d", info->lunar.day);
-                    cell = colorize(d, Magenta, fmt.color) + " (" + colorize(l, Green, fmt.color) + ")";
+                    if (s.day == 1 || info->lunar.day == 1) {
+                        std::snprintf(l, sizeof l, "%2d/%2d", info->lunar.day, info->lunar.month);
+                        cell = colorize(d, Magenta, fmt.color) + " (" + colorize(l, Green, fmt.color) + ")";
+                    } else {
+                        std::snprintf(l, sizeof l, "%2d", info->lunar.day);
+                        cell = colorize(d, Magenta, fmt.color) + " (" + colorize(l, Green, fmt.color) + ")   ";
+                    }
                     //cell += colorize(std::to_string(s.day), Magenta, fmt.color) 
                     //    + "(" + colorize(std::to_string(info->lunar.day), Blue, fmt.color) + ")";
                 }
