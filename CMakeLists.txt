@@ -5,6 +5,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(LUNAR_BUILD_CLI "Build cli app" ON)
+option(LUNAR_BUILD_TUI "Build tui app" ON)
 option(LUNAR_BUILD_TESTS "Build test" ON)
 
 add_subdirectory(src)
