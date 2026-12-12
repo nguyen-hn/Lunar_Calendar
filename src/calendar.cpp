@@ -1,8 +1,8 @@
 #include "lunar/astro.hpp"
 #include "lunar/calendar.hpp"
 #include "lunar/solar_terms.hpp"
+#include <chrono>
 
-#include <iostream>
 namespace lunar {
 
 namespace {
@@ -211,6 +211,14 @@ IsoWeekInfo iso_week_of_year(const SolarDate& solar_date) {
 
 int week_number_of_year(const SolarDate& solar_date) {
     return iso_week_of_year(solar_date).week;
+}
+
+SolarDate today() {
+    const auto now = std::chrono::system_clock::now();
+    const std::time_t t = std::chrono::system_clock::to_time_t(now);
+    std::tm tm_local{};
+    localtime_r(&t, &tm_local);
+    return lunar::SolarDate{tm_local.tm_mday, tm_local.tm_mon + 1, tm_local.tm_year + 1900};
 }
 
 } // namespace lunar

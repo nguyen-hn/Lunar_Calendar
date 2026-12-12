@@ -115,7 +115,8 @@ const Festival* find_festival(std::string_view name_or_alias) {
 std::vector<SolarDate> resolve(const Festival& f, int solar_year, double tz)
 {
     if (f.rule == Rule::Solar) {
-        return std::vector<SolarDate>{SolarDate{f.day, f.month, solar_year}};
+        SolarDate solar_date{f.day, f.month, solar_year};
+        return is_valid(solar_date) ? std::vector<SolarDate>{SolarDate{f.day, f.month, solar_year}} : std::vector<SolarDate>{};
     }
     std::vector<SolarDate> result;
     if (f.rule == Rule::Lunar) {

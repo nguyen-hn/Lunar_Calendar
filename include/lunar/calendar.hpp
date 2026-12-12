@@ -16,6 +16,7 @@ int weekday_idx(int jdn);
 int days_in_month(int month, int year);
 IsoWeekInfo iso_week_of_year(const SolarDate& solar_date);
 int week_number_of_year(const SolarDate& solar_date);
+SolarDate today();
 
 }
 

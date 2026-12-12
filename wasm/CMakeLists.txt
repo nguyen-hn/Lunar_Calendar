@@ -3,7 +3,7 @@ add_executable(lunar_app ${CMAKE_CURRENT_SOURCE_DIR}/binding.cpp)
 target_link_libraries(lunar_app PRIVATE lunar)
 
 target_link_options(lunar_app PRIVATE
-    --lembind
+    -lembind
     -sMODULARIZE=1
     -sEXPORT_NAME=createLunarModule
     -sALLOW_MEMORY_GROWTH=1

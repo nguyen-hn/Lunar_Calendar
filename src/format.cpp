@@ -1,12 +1,12 @@
 #include "lunar/format.hpp"
 #include "lunar/calendar.hpp"
 #include "lunar/astro.hpp"
+#include "lunar/grid.hpp"
 #include <ostream>
 #include <cstdio>
 #include <charconv>
 #include <array>
 #include <optional>
-#include <iostream>
 
 namespace lunar {
 
@@ -232,18 +232,11 @@ std::string to_string(const Occurrence& occur, Format fmt) {
 }
 
 std::string print_month_grid(int month, int year, double tz, Format fmt) {
-    const int dim = days_in_month(month, year);
-    if (dim == 0) {
+    auto month_grid = build_month_grid(month, year, tz);
+    if (month_grid.empty()) {
         return std::string{};
-    }
-    const SolarDate first{1, month, year};
-    int first_jdn = jdn_from_date(first);
-    const int leading = (weekday_idx(first_jdn) + 6) % 7;
-    const int total_used = leading + dim;
-    const int trailing = (7 - (total_used % 7)) % 7;
-    const int total_cells = total_used + trailing;
-    const int num_rows = total_cells / 7;
-    const int start_jdn = first_jdn - leading;
+    }    
+
     constexpr int kCellW = 10;
     const std::string sep = " | ";
     const std::string header_row = 
@@ -256,41 +249,33 @@ std::string print_month_grid(int month, int year, double tz, Format fmt) {
         weekday_row += sep + b;
     }
     std::string week_rows = "";
-    for(int r = 0; r < num_rows; ++r) {
-        const int row_base_jdn = start_jdn + r * 7;
-        const SolarDate thursday = date_from_jdn(row_base_jdn + 3);
-        const int wk = week_number_of_year(thursday);
+    for(const auto& row: month_grid) {
         char buf_wk[16];
-        std::snprintf(buf_wk, sizeof buf_wk, "W%-3d", wk);
-        std::string row = std::string(buf_wk);
-        for(int c = 0; c < 7; c++) {
-            const SolarDate s = date_from_jdn(row_base_jdn + c);
-            const bool in_month = (s.year == year && s.month == month);
+        std::snprintf(buf_wk, sizeof buf_wk, "W%-3d", row.week_number);
+        std::string row_str = std::string(buf_wk);
+        for(const auto& day: row.days) {
             std::string cell;
-            if (in_month == false) {
+            if (day.in_month == false) {
                 cell = std::string(kCellW, ' ');
             } else {
-                const auto info = date_info(s, tz);
-                if (info) {
-                    char d[64], l[8];
-                    std::snprintf(d, sizeof d, "%2d", s.day);
-                    if (s.day == 1 || info->lunar.day == 1) {
-                        std::snprintf(l, sizeof l, "%2d/%2d", info->lunar.day, info->lunar.month);
+                char d[64], l[8];
+                std::snprintf(d, sizeof d, "%2d", day.solar_date.day);
+                if (!day.lunar_date) {
+                    std::snprintf(l, sizeof l, "??");
+                    cell = colorize(d, Magenta, fmt.color) + "(" + colorize(l, Red, fmt.color) + ")";
+                } else {
+                    if (day.solar_date.day == 1 || day.lunar_date->day == 1) {
+                        std::snprintf(l, sizeof l, "%2d/%2d", day.lunar_date->day, day.lunar_date->month);
                         cell = colorize(d, Magenta, fmt.color) + " (" + colorize(l, Green, fmt.color) + ")";
                     } else {
-                        std::snprintf(l, sizeof l, "%2d", info->lunar.day);
+                        std::snprintf(l, sizeof l, "%2d", day.lunar_date->day);
                         cell = colorize(d, Magenta, fmt.color) + " (" + colorize(l, Green, fmt.color) + ")   ";
                     }
-                    //cell += colorize(std::to_string(s.day), Magenta, fmt.color) 
-                    //    + "(" + colorize(std::to_string(info->lunar.day), Blue, fmt.color) + ")";
                 }
             }
-            row += sep + cell;
-            //if (c < 6) {
-            //    row += "|";
-            //}
+            row_str += sep + cell;
         }
-        week_rows += row + "\n";
+        week_rows += row_str + "\n";
     }
     
     return header_row + "\n" + weekday_row + "\n" + week_rows; 

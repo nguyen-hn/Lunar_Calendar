@@ -17,3 +17,8 @@ add_test(NAME lunar_day30 COMMAND test_lunar_day30)
 add_executable(test_term test_term_of.cpp)
 target_link_libraries(test_term PRIVATE lunar)
 add_test(NAME lunar_term COMMAND test_term)
+
+
+add_executable(test_month_grid test_month_grid.cpp)
+target_link_libraries(test_month_grid PRIVATE lunar)
+add_test(NAME lunar_month_grid COMMAND test_month_grid)

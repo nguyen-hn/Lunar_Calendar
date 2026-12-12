@@ -1,5 +1,5 @@
 #include <iostream>
-#include <chrono>
+//#include <chrono>
 #include <ctime>
 #include <type_traits>
 #include <charconv>
@@ -17,13 +17,13 @@
 namespace fs = std::filesystem;
 
 namespace {
-lunar::SolarDate today() {
-    const auto now = std::chrono::system_clock::now();
-    const std::time_t t = std::chrono::system_clock::to_time_t(now);
-    std::tm tm_local{};
-    localtime_r(&t, &tm_local);
-    return lunar::SolarDate{tm_local.tm_mday, tm_local.tm_mon + 1, tm_local.tm_year + 1900};
-}
+// lunar::SolarDate today() {
+//     const auto now = std::chrono::system_clock::now();
+//     const std::time_t t = std::chrono::system_clock::to_time_t(now);
+//     std::tm tm_local{};
+//     localtime_r(&t, &tm_local);
+//     return lunar::SolarDate{tm_local.tm_mday, tm_local.tm_mon + 1, tm_local.tm_year + 1900};
+// }
 
 enum class ColorMode { Auto, Always, Never, Invalid };
 
@@ -88,7 +88,7 @@ std::optional<std::string> read_file(const fs::path& p) {
 }
 
 int main(int argc, char* argv[]) {
-    auto current_day = today();
+    auto current_day = lunar::today();
     const int default_year = current_day.year;
     const int default_month = current_day.month;
 
