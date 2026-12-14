@@ -2,6 +2,7 @@
 #include <ftxui/component/event.hpp>
 #include <ftxui/component/screen_interactive.hpp>
 #include <ftxui/dom/elements.hpp>
+#include <ftxui/screen/terminal.hpp>
 
 #include <iostream>
 #include <string>
@@ -18,11 +19,15 @@
 using namespace ftxui;
 
 namespace {
-struct CellData {
-    std::string title;
-    std::string detail;
-    Color accent_color;
-};
+
+constexpr int kFullW    = 112;
+constexpr int kFullH    = 32;
+constexpr int kCompactW = 57;
+constexpr int kCompactH = 20;
+constexpr int kTinyW    = 28;
+constexpr int kTinyH    = 12;
+
+enum class Layout { Full, Compact, Tiny, Invalid };
 
 struct RenderedCell {
     std::shared_ptr<Box> box = std::make_shared<Box>();
@@ -46,30 +51,58 @@ lunar::SolarDate shift_month_clamped(const lunar::SolarDate& d, int delta_months
     return lunar::SolarDate{clamped_day, target_month, target_year};
 }
 
-} // namespace
+Layout pick_layout(const ftxui::Dimensions& d) {
+    if (d.dimx >= kFullW && d.dimy >= kFullH) return Layout::Full;
+    if (d.dimx >= kCompactW && d.dimy >= kCompactH) return Layout::Compact;
+    if (d.dimx >= kTinyW && d.dimy >= kTinyH) return Layout::Tiny;
+    return Layout::Invalid;
+}
 
-int main() {
-    const double tz = 7.0;
-    const lunar::SolarDate today_date = lunar::today();
-    lunar::SolarDate selected = today_date;
+Element lunar_text(const lunar::GridCell& cell) {
+    std::string lunar_str = "";
+    bool is_leap = false;
+    if (cell.lunar_date.has_value()) {
+        lunar_str = std::to_string(cell.lunar_date->day) + "/" + std::to_string(cell.lunar_date->month);
+        is_leap = cell.lunar_date->leap;
+        if (is_leap) {
+            lunar_str += "*";
+        }
+    }
+    Element lunar_el = text(lunar_str) | center;
+    if (is_leap) {
+        lunar_el = lunar_el | color(Color::Magenta);
+    } else {
+        lunar_el = lunar_el | dim;
+    }
+    return lunar_el;
+}
 
-    std::vector<RenderedCell> hit_boxes;
-    std::vector<std::shared_ptr<Box>> cell_boxes;
+std::string one_line_summary(lunar::SolarDate selected, double tz) {
+    std::string detail_text = lunar::to_string(selected);
+    if (const auto info = lunar::date_info(selected, tz)) {
+        detail_text += " . " + lunar::to_string(info->lunar);
+    }
+    return detail_text;
+}
 
-    bool show_goto_popup = false;
-    std::string goto_input;
-    std::string goto_error;
-    InputOption input_opt;
-    input_opt.multiline = false;
-    auto goto_input_comp = Input(&goto_input, "DD-MM-YYYY", input_opt);
+Element render_cell(const lunar::GridCell &cell, int col, Layout layout) {
+    Element solar_el = text(std::to_string(cell.solar_date.day)) | bold | center;
+    if (col == 5) {
+        solar_el = solar_el | color(Color::Yellow);
+    } else if (col == 6) {
+        solar_el = solar_el | color(Color::Red);
+    }
+    if (layout == Layout::Tiny) {
+        return solar_el | size(WIDTH, EQUAL, 3);
+    }
+    Element content = vbox({solar_el, lunar_text(cell) | center});
+    return layout == Layout::Full ? content | border | flex
+                                  : content | flex;
+}
 
-    auto grid_renderer = Renderer(goto_input_comp, [&] {
-        hit_boxes.clear();
-        auto rows = lunar::build_month_grid(selected.month, selected.year, tz);
-        std::cout << "rows size: " << rows.size() << std::endl;
-        
-        Elements table_rows;
-        table_rows.push_back(hbox({
+Element render_week_line(Layout layout) {
+    if (layout == Layout::Full) {
+        return hbox({
             text("W") | bold | center | size(WIDTH, EQUAL, 4),
             separator(),
             text("Mo") | bold | center | flex,
@@ -79,7 +112,66 @@ int main() {
             text("Fr") | bold | center | flex,
             text("Sa") | bold | center | color(Color::Yellow) | flex,
             text("Su") | bold | center | color(Color::Red) | flex,
-        }));
+        });
+    }
+    return hbox({
+            text("W") | bold | center | size(WIDTH, EQUAL, 4),
+            separator(),
+            text("M") | bold | center | flex,
+            text("T") | bold | center | flex,
+            text("W") | bold | center | flex,
+            text("T") | bold | center | flex,
+            text("F") | bold | center | flex,
+            text("S") | bold | center | color(Color::Yellow) | flex,
+            text("S") | bold | center | color(Color::Red) | flex,
+        });
+}
+
+std::string footer_str(Layout layout) {
+    if (layout == Layout::Full) {
+        return std::string("hjkl/arrow: move | PgUp/PgDn: month | t: today | q: quit ");
+    }
+    return std::string("hjkl [] t g q");
+}
+
+} // namespace
+
+int main() {
+
+    const double tz = 7.0;
+    const lunar::SolarDate today_date = lunar::today(tz);
+    lunar::SolarDate selected = today_date;
+
+    std::vector<RenderedCell> hit_boxes;
+
+    bool show_goto_popup = false;
+    std::string goto_input;
+    std::string goto_error;
+    InputOption input_opt;
+    input_opt.multiline = false;
+    auto goto_input_comp = Input(&goto_input, "DD-MM-YYYY", input_opt);
+
+    auto grid_renderer = Renderer([&](bool /*focused*/) {
+        const Layout layout = pick_layout(Terminal::Size());
+        if (layout == Layout::Invalid) {
+            return text("terminal is too small");
+        }
+        hit_boxes.clear();
+        auto rows = lunar::build_month_grid(selected.month, selected.year, tz);
+
+        Elements table_rows;
+        //table_rows.push_back(hbox({
+        //    text("W") | bold | center | size(WIDTH, EQUAL, 4),
+        //    separator(),
+        //    text("Mo") | bold | center | flex,
+        //    text("Tu") | bold | center | flex,
+        //    text("We") | bold | center | flex,
+        //    text("Th") | bold | center | flex,
+        //    text("Fr") | bold | center | flex,
+        //    text("Sa") | bold | center | color(Color::Yellow) | flex,
+        //    text("Su") | bold | center | color(Color::Red) | flex,
+        //}));
+        table_rows.push_back(render_week_line(layout));
         table_rows.push_back(separator());
         for(const auto& row: rows) {
             Elements cols;
@@ -88,33 +180,10 @@ int main() {
 
             for(int c = 0; c < 7; ++c) {
                 const auto& cell = row.days[static_cast<size_t>(c)];
-                const int idx = static_cast<int>(hit_boxes.size());
                 auto box_ptr = std::make_shared<Box>();
-                cell_boxes.push_back(box_ptr);
                 hit_boxes.push_back(RenderedCell{box_ptr, cell.solar_date});
 
-                std::string lunar_str = "";
-                bool is_leap = false;
-                if (cell.lunar_date.has_value()) {
-                    lunar_str = std::to_string(cell.lunar_date->day) + "/" + std::to_string(cell.lunar_date->month);
-                    is_leap = cell.lunar_date->leap;
-                    if (is_leap) {
-                        lunar_str += "*";
-                    }
-                }
-                Element solar_el = text(std::to_string(cell.solar_date.day)) | bold | center;
-                if (c == 5) {
-                    solar_el = solar_el | color(Color::Yellow);
-                } else if (c == 6) {
-                    solar_el = solar_el | color(Color::Red);
-                }
-                Element lunar_el = text(lunar_str) | center;
-                if (is_leap) {
-                    lunar_el = lunar_el | color(Color::Magenta);
-                } else {
-                    lunar_el = lunar_el | dim;
-                }
-                Element content = vbox({solar_el, lunar_el}) | center | flex;
+                Element content = render_cell(cell, c, layout); //vbox({solar_el, lunar_el}) | center | flex;
                 
                 if (!cell.in_month) {
                     content = content | dim;
@@ -125,7 +194,7 @@ int main() {
                 if (cell.solar_date == selected) {
                     content = content | inverted | bold | color(Color::Cyan);
                 }
-                Element cell_el = (content | border | flex) | reflect(*box_ptr);
+                Element cell_el = content | reflect(*box_ptr);
                 cols.push_back(cell_el);
             }
             table_rows.push_back(hbox(std::move(cols)) | flex);
@@ -135,10 +204,10 @@ int main() {
             separator(),
             vbox(std::move(table_rows)) | flex,
             separator(),
-            text("hjkl/arrow: move | PgUp/PgDn: month | t: today | q: quit ") | dim,
+            text(footer_str(layout)) | dim,
         }) | border | flex;
         
-        std::string detail_text = "Dương lich:" + lunar::to_string(selected);
+        std::string detail_text = "Dương lịch:" + lunar::to_string(selected);
         if (const auto info = lunar::date_info(selected, tz)) {
             detail_text += "\n" + lunar::to_string(info->lunar);
         }
@@ -148,46 +217,15 @@ int main() {
             separator(),
             paragraph(detail_text) | flex
         }) | border | size(WIDTH, EQUAL, 40);
-        Element base_ui = hbox({left_pane, right_pane});
-
-        if (!show_goto_popup) {
-            return base_ui;
+        if (layout == Layout::Full) {
+            return hbox({left_pane, right_pane});
         }
-        Elements modal_lines = {
-            text("Goto date (DD-MM-YYYY)") | bold | center | color(Color::Cyan),
-            separator(),
-            goto_input_comp->Render() | border,
-            text("Enter: confirm | Esc: cancel") | dim | center,
-        };
-
-        if (!goto_error.empty()) {
-            modal_lines.push_back(text(goto_error) | color(Color::Red) | center);
-        }
-        Element popup_box = vbox(std::move(modal_lines)) |
-            border | clear_under | size(WIDTH, EQUAL, 36) | center;
-        return dbox({base_ui, popup_box});
+        return vbox({left_pane, text(one_line_summary(selected, tz)) | dim });
     });
 
+
     auto screen = ScreenInteractive::Fullscreen();
-    auto app = CatchEvent(grid_renderer, [&](Event ev) {
-        if (show_goto_popup) {
-            if (ev == Event::Escape) {
-                show_goto_popup = false;
-                goto_error.clear();
-                return true;
-            }
-            if (ev == Event::Return) {
-                if (const auto parsed = lunar::parse_solar(goto_input)) {
-                    selected = *parsed;
-                    show_goto_popup = false;
-                    goto_error.clear();
-                } else {
-                    goto_error = "Invalid date (dd-mm-yyyy)";
-                }
-                return true;
-            }
-            return goto_input_comp->OnEvent(ev);
-        }
+    auto grid_keys = CatchEvent(grid_renderer, [&](Event ev) {
         if (ev == Event::Character('g')) {
             show_goto_popup = true;
             goto_error.clear();
@@ -239,6 +277,31 @@ int main() {
         }
         return false;
     });
+    auto popup = Renderer(goto_input_comp, [&] {
+        Elements lines = {
+            text("Goto date (DD-MM-YYY)") | bold | center | color(Color::Cyan),
+            separator(),
+            goto_input_comp->Render() | border,
+            text("Enter: confirm | Esc: cancel") | dim | center,
+        };
+        if (!goto_error.empty()) lines.push_back(text(goto_error) | color(Color::Red) | center);
+        return vbox(std::move(lines)) | border | size(WIDTH, EQUAL, 36);
+    });
+
+    auto popup_keys = CatchEvent(popup, [&](Event ev) {
+        if (ev == Event::Escape) { show_goto_popup = false; return true; }
+        if (ev == Event::Return) {
+            if (auto parsed = lunar::parse_solar(goto_input)) {
+                selected = *parsed;
+                show_goto_popup = false;
+            } else {
+                goto_error = "Invalid date (dd-mm-yyyy)";
+            }
+            return true;
+        }
+        return false;
+    });
+    auto app = Modal(grid_keys, popup_keys, &show_goto_popup);
     screen.Loop(app);
     return 0;
 }

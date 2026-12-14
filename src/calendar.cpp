@@ -213,12 +213,19 @@ int week_number_of_year(const SolarDate& solar_date) {
     return iso_week_of_year(solar_date).week;
 }
 
-SolarDate today() {
+SolarDate today(double tz) {
     const auto now = std::chrono::system_clock::now();
-    const std::time_t t = std::chrono::system_clock::to_time_t(now);
+    const auto offset = std::chrono::duration_cast<std::chrono::seconds>(
+            std::chrono::duration<double, std::ratio<3600>>{tz});
+    auto local_now = now + offset;
+    const std::time_t t = std::chrono::system_clock::to_time_t(local_now);
     std::tm tm_local{};
-    localtime_r(&t, &tm_local);
+    gmtime_r(&t, &tm_local);
     return lunar::SolarDate{tm_local.tm_mday, tm_local.tm_mon + 1, tm_local.tm_year + 1900};
+    using namespace std::chrono;
+    const double unix_days = duration<double, std::ratio<86400>>(
+        system_clock::now().time_since_epoch()).count();
+    return date_from_jdn(static_cast<int>(std::floor(unix_days + 2440587.5 + tz/24 + 0.5)));
 }
 
 } // namespace lunar

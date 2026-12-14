@@ -2,7 +2,6 @@
 #include "lunar/astro.hpp"
 #include "lunar/calendar.hpp"
 #include "lunar/format.hpp"
-#include <iostream>
 
 namespace lunar {
 
