@@ -17,13 +17,6 @@
 namespace fs = std::filesystem;
 
 namespace {
-// lunar::SolarDate today() {
-//     const auto now = std::chrono::system_clock::now();
-//     const std::time_t t = std::chrono::system_clock::to_time_t(now);
-//     std::tm tm_local{};
-//     localtime_r(&t, &tm_local);
-//     return lunar::SolarDate{tm_local.tm_mday, tm_local.tm_mon + 1, tm_local.tm_year + 1900};
-// }
 
 enum class ColorMode { Auto, Always, Never, Invalid };
 

@@ -101,17 +101,17 @@ Element render_cell(const lunar::GridCell &cell, int col, Layout layout) {
 }
 
 Element render_week_line(Layout layout) {
-    if (layout == Layout::Full) {
+    if (layout == Layout::Tiny) {
         return hbox({
             text("W") | bold | center | size(WIDTH, EQUAL, 4),
             separator(),
-            text("Mo") | bold | center | flex,
-            text("Tu") | bold | center | flex,
-            text("We") | bold | center | flex,
-            text("Th") | bold | center | flex,
-            text("Fr") | bold | center | flex,
-            text("Sa") | bold | center | color(Color::Yellow) | flex,
-            text("Su") | bold | center | color(Color::Red) | flex,
+            text("Mo") | bold | center | size(WIDTH, EQUAL,3),
+            text("Tu") | bold | center | size(WIDTH, EQUAL, 3),
+            text("We") | bold | center | size(WIDTH, EQUAL, 3),
+            text("Th") | bold | center | size(WIDTH, EQUAL, 3),
+            text("Fr") | bold | center | size(WIDTH, EQUAL, 3),
+            text("Sa") | bold | center | color(Color::Yellow) | size(WIDTH, EQUAL, 3),
+            text("Su") | bold | center | color(Color::Red) | size(WIDTH, EQUAL, 3),
         });
     }
     return hbox({
